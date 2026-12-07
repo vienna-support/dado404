@@ -7,13 +7,20 @@ import { useAnimationLoop } from '../hooks/useAnimationLoop';
  * <HeroArtwork/> (transforms only), the opacity of nearby echoes (revealed
  * locally), and `stage.light` for the particles.
  *
- * Desktop with a mouse: the light eases towards the pointer.
- * Otherwise (touch, idle): a slow autonomous path over the faces.
+ * Desktop with a mouse, when interactive: the light eases towards the pointer.
+ * Otherwise (touch, idle, toggled off): a slow autonomous path over the group.
+ * Hidden echoes ([data-hidden]) only surface when the light comes near.
  * Nothing essential depends on it; reduced motion keeps it still.
  */
-type Props = { root: RefObject<HTMLElement | null>; reduced: boolean; compact: boolean };
+type Props = {
+  root: RefObject<HTMLElement | null>;
+  reduced: boolean;
+  compact: boolean;
+  /** Desktop: the light follows the mouse (the "حرّك الضوء" toggle). */
+  interactive: boolean;
+};
 
-export function ShadowLighting({ root, reduced, compact }: Props) {
+export function ShadowLighting({ root, reduced, compact, interactive }: Props) {
   const pointer = useRef({ x: 0, y: 0, active: false, last: 0 });
   const cur = useRef({ x: -1, y: -1, o: 0 });
   const els = useRef<{ win: HTMLElement | null; inner: HTMLElement | null; version: number }>({ win: null, inner: null, version: -1 });
@@ -39,10 +46,10 @@ export function ShadowLighting({ root, reduced, compact }: Props) {
         version: stage.version,
       };
     }
-    // Echoes near the light become more legible (opacity only: no repaint).
+    // Echoes near the light become more legible; hidden ones surface (opacity only: no repaint).
     el.querySelectorAll<HTMLElement>('[data-echo]').forEach((n) => {
-      const d = Math.hypot(Number(n.dataset.cx) - x, Number(n.dataset.cy) - y);
-      n.style.opacity = (0.6 + 0.4 * Math.max(0, 1 - d / 420)).toFixed(2);
+      const near = Math.max(0, 1 - Math.hypot(Number(n.dataset.cx) - x, Number(n.dataset.cy) - y) / (compact ? 260 : 380));
+      n.style.opacity = (n.dataset.hidden !== undefined ? 0.1 + 0.9 * Math.min(1, near * 1.4) : 0.8 + 0.2 * near).toFixed(2);
     });
     const { win, inner } = els.current;
     if (win && inner) {
@@ -71,7 +78,10 @@ export function ShadowLighting({ root, reduced, compact }: Props) {
   );
 
   useEffect(() => {
-    if (reduced || compact) return;
+    if (reduced || compact || !interactive) {
+      pointer.current.active = false;
+      return;
+    }
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || !root.current) return;
       const r = root.current.getBoundingClientRect();
@@ -84,7 +94,7 @@ export function ShadowLighting({ root, reduced, compact }: Props) {
       window.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
     };
-  }, [reduced, compact, root]);
+  }, [reduced, compact, interactive, root]);
 
   useAnimationLoop(
     root,
@@ -96,12 +106,15 @@ export function ShadowLighting({ root, reduced, compact }: Props) {
       const following = p.active && performance.now() - p.last < 6000;
       stage.light.pointer = following;
       const f = stage.frame;
-      const tx = following ? p.x : h.x + f.w * 0.2 * Math.sin(time * 0.17);
-      const ty = following ? p.y : h.y + f.h * 0.14 * Math.sin(time * 0.11 + 1.3);
+      // Autonomous: a slow figure over the group, wide enough to reach its edges and nearby echoes.
+      const sx = compact ? 0.22 : 0.34;
+      const sy = compact ? 0.12 : 0.16;
+      const tx = following ? p.x : h.x + f.w * sx * Math.sin(time * 0.15);
+      const ty = following ? p.y : h.y + f.h * sy * Math.sin(time * 0.1 + 1.3);
       const inFrame = tx > f.x - 60 && tx < f.x + f.w + 60 && ty > f.y - 60 && ty < f.y + f.h + 60;
       // Fade in with the entrance; stronger when the visitor holds the light.
       const intro = Math.min(1, Math.max(0, (time - 2) / 2.5));
-      const to = intro * (following ? (inFrame ? 0.95 : 0.2) : 0.6);
+      const to = intro * (following ? (inFrame ? 0.9 : 0.2) : 0.6);
       const c = cur.current;
       const k = 1 - Math.exp(-delta * (following ? 4.5 : 1.2));
       c.x += (tx - c.x) * k;

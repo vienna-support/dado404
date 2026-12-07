@@ -2,11 +2,23 @@ import { motion } from 'framer-motion';
 import { project } from '../content/copy';
 import { PixelMark } from './PixelMark';
 
-/** The only navigation on a single-screen experience: the brand, as a home link. */
-export function MinimalNavigation({ showHint }: { showHint: boolean }) {
+type Props = {
+  /** Show the light control (desktop, mouse, motion allowed). */
+  showLight: boolean;
+  lightOn: boolean;
+  onToggleLight: () => void;
+};
+
+/**
+ * The only navigation on a single-screen experience: the brand (top right in
+ * RTL), as a home link, and the light control (top left). The control is a
+ * real toggle: on, the light follows the mouse; off, it returns to its own
+ * slow path.
+ */
+export function MinimalNavigation({ showLight, lightOn, onToggleLight }: Props) {
   return (
     <motion.header
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8 lg:px-14 lg:pt-9"
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8 lg:px-[max(3.5rem,4vw)] lg:pt-9"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 1, delay: 0.4 }}
@@ -14,21 +26,29 @@ export function MinimalNavigation({ showHint }: { showHint: boolean }) {
       <a
         href="/"
         data-echo-avoid
-        className="pointer-events-auto flex items-center gap-3 font-display text-[0.95rem] font-bold text-bone/90 transition-colors hover:text-bone"
+        className="pointer-events-auto flex items-center gap-3 font-display text-[0.95rem] font-bold text-bone/90 transition-colors hover:text-bone lg:text-[1.05rem]"
         aria-label={`${project.name}: الصفحة الرئيسية`}
       >
         <PixelMark className="size-6" />
         <span>{project.name}</span>
       </a>
-      {showHint && (
-        // Minimal interaction indicator, mouse devices only; nothing depends on it.
-        <p data-echo-avoid aria-hidden="true" className="hidden items-center gap-2.5 font-body text-sm text-bone/40 [@media(hover:hover)_and_(pointer:fine)]:flex">
-          <span className="relative grid size-3 place-items-center">
-            <span className="absolute size-3 rounded-full border border-ember/60 motion-safe:animate-ping [animation-duration:3s]" />
-            <span className="size-1.5 rounded-full bg-ember" />
+      {showLight && (
+        <button
+          type="button"
+          data-echo-avoid
+          aria-pressed={lightOn}
+          title={lightOn ? 'الضوء يتبع المؤشر' : 'الضوء يمشي وحدو'}
+          onClick={onToggleLight}
+          className="group pointer-events-auto -m-2 flex cursor-pointer items-center gap-2.5 rounded-full p-2 font-body text-sm text-bone/50 transition-colors hover:text-bone/85"
+        >
+          <span className="relative grid size-3 place-items-center" aria-hidden="true">
+            <span
+              className={`absolute size-3 rounded-full border border-ember/60 transition-opacity duration-500 [animation-duration:3s] ${lightOn ? 'opacity-100 motion-safe:animate-ping' : 'opacity-0'}`}
+            />
+            <span className={`size-1.5 rounded-full transition-colors duration-500 ${lightOn ? 'bg-ember' : 'bg-ash'}`} />
           </span>
           حرّك الضوء
-        </p>
+        </button>
       )}
     </motion.header>
   );

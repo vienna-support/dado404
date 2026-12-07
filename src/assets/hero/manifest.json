@@ -1,16 +1,5 @@
 {
-  "desktop": {
-    "kind": "group-interim",
-    "width": 1672,
-    "height": 941,
-    "widths": [
-      960,
-      1440,
-      1672
-    ]
-  },
-  "mobile": {
-    "kind": "group-interim",
+  "group": {
     "width": 941,
     "height": 1672,
     "widths": [

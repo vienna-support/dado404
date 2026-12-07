@@ -9,9 +9,9 @@ export const stage = {
   frame: { x: 0, y: 0, w: 0, h: 0 } as Rect,
   /** Protected face areas, hero coordinates (padded). */
   faces: [] as Rect[],
-  /** Edges of the subject that dissolve into particles, hero coordinates. */
+  /** Bounding box of the people, hero coordinates. */
   subject: { x: 0, y: 0, w: 0, h: 0 } as Rect,
-  dissolve: [] as Array<'left' | 'right' | 'top' | 'bottom'>,
+  layout: 'desktop' as 'desktop' | 'mobile',
   /** Light position in hero coordinates; `pointer` = following a mouse. */
   light: { x: 0, y: 0, pointer: false },
   version: 0,
@@ -27,8 +27,21 @@ export function stageChanged() {
   listeners.forEach((fn) => fn());
 }
 
-/** An echo that dissolves into pixels: its glyphs are handed to the particle layer. */
-export type EchoBurst = { text: string; font: string; x: number; y: number; w: number; h: number; ember: boolean };
+/**
+ * Echo → pixel environment. `aura`: an echo emerges, a few fragments gather
+ * around it. `dissolve`: it leaves, its glyphs are handed over as squares.
+ */
+export type EchoBurst = {
+  kind: 'aura' | 'dissolve';
+  lines: string[];
+  font: string;
+  lineHeight: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  ember: boolean;
+};
 const bursts = new Set<(b: EchoBurst) => void>();
 export function onEchoBurst(fn: (b: EchoBurst) => void) {
   bursts.add(fn);
