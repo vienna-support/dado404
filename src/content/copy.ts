@@ -13,9 +13,22 @@ export const project = {
   titleLines: ['التطبيقة', 'السوداء'] as const,
   headline: 'مصير جيل كامل... مجهول.',
   support: 'كشف واقع التيك توك التونسي',
+  /** Editorial narrative: the three quoted expressions are set apart typographically. */
+  narrative: [
+    { text: 'من ', quote: false },
+    { text: 'كبس كبس', quote: true },
+    { text: ' إلى ', quote: false },
+    { text: 'بوكس بوكس', quote: true },
+    { text: ' إلى ', quote: false },
+    { text: 'مع حمادي في البوكس', quote: true },
+    { text: '.', quote: false },
+  ] as const,
 };
 
-/** Expressions and nicknames from live streams: visual/cultural texture, never navigation. */
+/**
+ * Shadow Echoes: cultural references supplied by the project owner. Visual
+ * texture only: never profiles, accusations, categories or navigation.
+ */
 export const expressions = [
   'كبس كبس',
   'بوكس بوكس',
@@ -43,53 +56,3 @@ export const expressions = [
   'باباكرارزي',
   'بوكش بوكش',
 ] as const;
-
-export const nav = [
-  { id: 'top', label: 'البداية' },
-  { id: 'manifesto', label: 'البيان' },
-  { id: 'voices', label: 'الأصوات' },
-  { id: 'closing', label: 'السؤال' },
-] as const;
-
-export const manifesto = {
-  eyebrow: 'البيان',
-  title: 'شنوّة اللي قاعد يصير؟',
-  lead:
-    'كل ليلة، شاشة صغيرة تضوّي في بيت مظلم. لايف يتحل، وصغار يتلمّوا، وكلام يتعاود حتى يولّي لغة. الوقت يتسرق بالشوية بالشوية، وحتى حد ما يلاحظ.',
-  body:
-    'التطبيقة السوداء موش محاكمة لجيل، ولا حنين لزمن فات. هي محاولة باش نشوفوا بالعين المجردة كيفاش ولّى التيك توك التونسي مراية: فيها الضحكة والوجيعة، الموهبة والاستغلال، الحلم والخسارة.',
-  quote: 'جيل يتربّى قدّام الشاشة... وما حدّ يسأل وين ماشي.',
-  statements: [
-    {
-      n: '01',
-      title: 'الشاشة ولّات دار',
-      text: 'العايلة في نفس البيت، أما كل واحد في عالمو. الليل يطوال، واللايف ما يتسكّرش.',
-    },
-    {
-      n: '02',
-      title: 'الانتباه ولّى سوق',
-      text: 'الكلمة تتباع، الضحكة تتباع، والفضيحة تتباع أكثر. واللي يدفع، يشري العيون.',
-    },
-    {
-      n: '03',
-      title: 'الصغير ولّى عرض',
-      text: 'وجوه صغيرة قدّام آلاف الغرباء. كل قلب وكل بيسو يبعّدهم خطوة على روحهم.',
-    },
-  ],
-};
-
-export const voices = {
-  eyebrow: 'الأصوات',
-  title: 'كلام يتعاود كل ليلة',
-  text: 'عبارات تولدت في اللايفات، وخرجت للشارع، وولّات لهجة جيل كامل.',
-};
-
-export const closing = {
-  eyebrow: 'السؤال',
-  statement: 'الشاشة ما تطفاش.',
-  statementAccent: 'أما العينين لازم يتحلّوا.',
-  text: 'إذا الحكاية هذي تمسّك، ابعثها لحدّ يلزمو يشوفها.',
-  share: 'شارك الكشف',
-  copied: 'تنسخ الرابط',
-  rights: 'كل الحقوق محفوظة',
-};

@@ -1,131 +1,167 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
-import { desktopArt, mobileArt, type Box, type HeroArt } from '../content/heroArt';
 import manifest from '../assets/hero/manifest.json';
-import { useMediaQuery } from '../hooks/useMediaQuery';
-import { useElementSize } from '../hooks/useElementSize';
-import { HeroParticles } from './HeroParticles';
+import { artDirection, type ArtKind, type Box, type Layout } from '../content/artDirection';
+import { stage, stageChanged, type Rect } from '../lib/stage';
 
 /*
- * Layer 2 of the hero: the pre-rendered pixel-mosaic artwork, shown as delivered
- * (no runtime filters, thresholds or canvas re-sampling) at its intrinsic
- * aspect ratio. The asset holds one pixel per mosaic cell; the browser enlarges
- * it with nearest-neighbour scaling, so every cell is an exact square, and a CSS
- * mask tiled to the cell size cuts the thin gaps between squares.
- * Layer 3, the particle overlay, is drawn above it.
- *
- * The assets are looked up with a glob so a missing file is reported as a
- * missing dependency instead of breaking the build or being faked.
+ * The artwork layer. The asset is shown as an optimised responsive image,
+ * exactly as delivered: no canvas resampling, no runtime tone processing.
+ * Darkness is built around it with non-destructive CSS:
+ *   - an organic mask, so the picture emerges from black with no visible edge
+ *   - a slowly drifting shade layer (one side in shadow, depth at the cut edges)
+ *   - a "lit window": a soft circular view onto a brighter copy of the same
+ *     image, moved by <ShadowLighting/> with transforms only (no repaints)
  */
-const files = import.meta.glob<string>('../assets/hero/hero-{desktop,mobile}.webp', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-const DESKTOP_SRC = files['../assets/hero/hero-desktop.webp'];
-const MOBILE_SRC = files['../assets/hero/hero-mobile.webp'];
+type Meta = { kind: ArtKind; width: number; height: number; widths: number[] };
+const META = manifest as Partial<Record<Layout, Meta>>;
+const files = import.meta.glob<string>('../assets/hero/*.{avif,webp}', { eager: true, query: '?url', import: 'default' });
+const url = (layout: Layout, w: number, ext: 'avif' | 'webp') => files[`../assets/hero/${layout}-${w}.${ext}`];
+const srcSet = (layout: Layout, ext: 'avif' | 'webp') =>
+  META[layout]?.widths
+    .map((w) => (url(layout, w, ext) ? `${url(layout, w, ext)} ${w}w` : ''))
+    .filter(Boolean)
+    .join(', ');
 
 if (import.meta.env.DEV) {
-  if (!DESKTOP_SRC) console.warn('[hero] Missing dependency: src/assets/hero/hero-desktop.webp (run `npm run hero -- <desktop> <mobile>`)');
-  if (!MOBILE_SRC) console.warn('[hero] Missing dependency: src/assets/hero/hero-mobile.webp (run `npm run hero -- <desktop> <mobile>`)');
+  for (const layout of ['desktop', 'mobile'] as const) {
+    if (!META[layout]) console.warn(`[hero] Missing dependency: no ${layout} artwork (art/source/portrait-${layout}.*). Run \`npm run art\`.`);
+    else if (META[layout]!.kind !== 'portrait')
+      console.info(`[hero] ${layout}: interim group artwork in use; art/source/portrait-${layout}.* not delivered yet.`);
+  }
 }
 
-type Meta = { width: number; height: number; offsetX: number; offsetY: number; cols: number; rows: number; cell: number };
-const META = manifest as Record<string, Meta | undefined>;
-
-/** Art-direction boxes are measured on the full source; shift them onto the trimmed frame. */
-function onFrame(art: HeroArt, m: Meta | undefined): HeroArt {
-  if (!m) return art;
-  const shift = ([x, y, w, h]: Box): Box => [x - m.offsetX, y - m.offsetY, w, h];
-  return { width: m.width, height: m.height, faces: art.faces.map(shift), group: shift(art.group) };
-}
-
-/** Gap mask tiled to the exact (integer) cell size: one device pixel between squares. */
-function gridMask(cell: number, dpr: number) {
-  const gap = cell * dpr >= 6 ? Math.max(1, Math.round(cell * dpr * 0.12)) / dpr : 1 / dpr;
-  const image = `linear-gradient(to right, #000 calc(100% - ${gap}px), transparent 0), linear-gradient(to bottom, #000 calc(100% - ${gap}px), transparent 0)`;
-  const size = `${cell}px ${cell}px`;
-  return {
-    maskImage: image,
-    WebkitMaskImage: image,
-    maskSize: size,
-    WebkitMaskSize: size,
-    maskComposite: 'intersect',
-    WebkitMaskComposite: 'source-in',
-  } as const;
-}
-
-const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-const boxStyle = (b: Box, art: HeroArt) => ({
-  left: pct(b[0], art.width),
-  top: pct(b[1], art.height),
-  width: pct(b[2], art.width),
-  height: pct(b[3], art.height),
+const toRect = ([x, y, w, h]: Box, f: Rect, pad = 0): Rect => ({
+  x: f.x + x * f.w - pad,
+  y: f.y + y * f.h - pad,
+  w: w * f.w + pad * 2,
+  h: h * f.h + pad * 2,
 });
 
-export function HeroArtwork({ label }: { label: string }) {
-  const desktop = useMediaQuery('(min-width: 1024px)');
-  const meta = META[desktop ? 'hero-desktop' : 'hero-mobile'];
-  const art = onFrame(desktop ? desktopArt : mobileArt, meta);
-  const src = desktop ? DESKTOP_SRC : MOBILE_SRC;
-  const frameRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const { width: W, height: H } = useElementSize(stageRef);
-  const [dpr, setDpr] = useState(1);
-  useEffect(() => setDpr(window.devicePixelRatio || 1), [W, H]);
+type Props = {
+  layout: Layout;
+  width: number;
+  height: number;
+  /** Desktop: x (hero px) where the text column begins; the subject stops before it. */
+  textLeft: number;
+  label: string;
+  reduced: boolean;
+};
 
-  // Snap the display size to a whole number of device pixels per cell, so every square
-  // is identical and the gaps form a perfectly regular grid.
-  //   Desktop: ≤ 72 % of the width, ≤ 1360 px, ≤ 88 % of the height; left edge, centred vertically.
-  //   Mobile:  ≤ full width, ≤ 47 % of the height (faces end above the headline); centred at the top.
-  const ratio = art.width / art.height;
-  const target = desktop ? Math.min(W * 0.72, 1360, H * 0.88 * ratio) : Math.min(W, H * 0.47);
-  const cols = meta?.cols || 0;
-  // Quantised in DEVICE pixels: on 2× screens cells can be 4.5 CSS px, still exact on the panel.
-  const cell = cols ? Math.max(2, Math.floor((target * dpr) / cols)) / dpr : 0;
-  const fw = cols ? cell * cols : Math.round(target);
-  const fh = cols ? cell * (meta?.rows ?? 0) : Math.round(target / ratio);
-  const frame = desktop
-    ? { left: 0, top: Math.round(((H - fh) / 2 + 24) * dpr) / dpr, width: fw, height: fh }
-    : { left: Math.round(((W - fw) / 2) * dpr) / dpr, top: 0, width: fw, height: fh };
-  // Keyed by source, so switching breakpoints never shows a stale state.
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const loaded = loadedSrc === src;
-  const failed = failedSrc === src;
+export function HeroArtwork({ layout, width: W, height: H, textLeft, label, reduced }: Props) {
+  const meta = META[layout];
+  const dir = meta ? artDirection[meta.kind][layout] : null;
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [litSrc, setLitSrc] = useState<string>('');
+  const imgRef = useRef<HTMLImageElement>(null);
 
-  // Missing asset or decode failure: leave the space empty (the typography still
-  // works on its own) rather than invent a replacement.
-  const missing = !src || failed;
+  // Frame geometry (intrinsic ratio, never stretched).
+  //   desktop: the subject spans `span` of the width, starting near the left edge, centred vertically
+  //   mobile:  full width at the top, capped so the last face ends above 52 % of the height
+  const frame = useMemo<Rect | null>(() => {
+    if (!meta || !dir || W < 2 || H < 2) return null;
+    const ratio = meta.width / meta.height;
+    if (layout === 'desktop') {
+      // The subject spans `span` of the width, but always ends a clear gap before the text column.
+      const room = Math.min(W * dir.span, (textLeft > 0 ? textLeft : W) - W * 0.025 - Math.max(32, W * 0.02));
+      const w = Math.min(room / dir.subject[2], H * 0.94 * ratio);
+      const h = w / ratio;
+      return { x: Math.round(W * 0.025 - dir.subject[0] * w), y: Math.round((H - h) / 2 + H * 0.02), w: Math.round(w), h: Math.round(h) };
+    }
+    const w = Math.min(W, ((H * 0.52) / dir.faceEnd) * ratio);
+    const h = w / ratio;
+    return { x: Math.round((W - w) / 2), y: 0, w: Math.round(w), h: Math.round(h) };
+  }, [meta, dir, layout, W, H, textLeft]);
+
+  const faces = useMemo(() => (frame && dir ? dir.faces.map((b) => toRect(b, frame, 10)) : []), [frame, dir]);
+
+  // Publish to the other layers.
+  useLayoutEffect(() => {
+    if (!frame || !dir) return;
+    stage.frame = frame;
+    stage.faces = faces;
+    stage.subject = toRect(dir.subject, frame);
+    stage.dissolve = [...dir.dissolve];
+    stageChanged();
+  }, [frame, dir, faces]);
+
+  const key = `${layout}:${meta?.width}`;
+  if (!meta || !dir || !frame || failed === key) return null;
+  const masked: CSSProperties = { maskImage: dir.mask, WebkitMaskImage: dir.mask, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' };
+  const sizes = `${frame.w}px`;
+  const fallback = url(layout, meta.widths[meta.widths.length - 1], 'webp');
+  const ready = loaded === key;
 
   return (
-    <div ref={stageRef} aria-hidden={missing ? true : undefined} className="pointer-events-none absolute inset-0 -z-10">
-      {!missing && W > 0 && (
-        // Never stretched: width and height are both whole multiples of the same cell.
-        <div ref={frameRef} className="absolute" style={frame}>
-          <motion.img
-            key={src}
-            src={src}
-            alt={label}
-            width={art.width}
-            height={art.height}
-            decoding="async"
-            fetchPriority="high"
-            draggable={false}
-            onLoad={() => setLoadedSrc(src)}
-            onError={() => setFailedSrc(src)}
-            className="absolute inset-0 block h-full w-full select-none [image-rendering:pixelated]"
-            // The edge dissolve is part of the asset (cells drop out towards the frame edge).
-            style={cols ? gridMask(cell, dpr) : undefined}
-            initial={false}
-            animate={{ opacity: loaded ? 1 : 0 }}
-            transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
-          />
-          {/* Protected zone: the background expressions keep out of the group (and so of every face). */}
-          <div data-pixel-avoid aria-hidden="true" className="absolute" style={boxStyle(art.group, art)} />
+    <div className="pointer-events-none absolute" style={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h }}>
+      {/* 1. The image, emerging from darkness. */}
+      <motion.picture
+        className="absolute inset-0 block"
+        // Emerges from a dim presence (never fully invisible once loaded, so it counts as painted).
+        initial={false}
+        animate={{ opacity: ready ? 1 : 0.08 }}
+        transition={{ duration: reduced ? 0 : 2.4, delay: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <source type="image/avif" srcSet={srcSet(layout, 'avif')} sizes={sizes} />
+        <source type="image/webp" srcSet={srcSet(layout, 'webp')} sizes={sizes} />
+        <img
+          ref={imgRef}
+          src={fallback}
+          alt={label}
+          width={meta.width}
+          height={meta.height}
+          fetchPriority="high"
+          decoding="async"
+          draggable={false}
+          className="block h-full w-full select-none"
+          style={masked}
+          onLoad={(e) => {
+            setLoaded(key);
+            setLitSrc(e.currentTarget.currentSrc);
+          }}
+          onError={() => setFailed(key)}
+        />
+      </motion.picture>
+
+      {/* 2. The lit window: a brighter view of the same image, moved by ShadowLighting. */}
+      {litSrc && !reduced && (
+        <div
+          data-light-window
+          aria-hidden="true"
+          className="absolute top-0 left-0 opacity-0 will-change-transform"
+          style={{
+            width: 'var(--light-size)',
+            height: 'var(--light-size)',
+            maskImage: 'radial-gradient(circle, #000 0%, rgb(0 0 0 / 0.55) 32%, transparent 68%)',
+            WebkitMaskImage: 'radial-gradient(circle, #000 0%, rgb(0 0 0 / 0.55) 32%, transparent 68%)',
+            // One soft disc; outside the window's box the mask leaves nothing visible.
+            maskRepeat: 'no-repeat',
+            WebkitMaskRepeat: 'no-repeat',
+          }}
+        >
+          <div data-light-inner className="absolute top-0 left-0 will-change-transform" style={{ width: frame.w, height: frame.h }}>
+            <img src={litSrc} alt="" draggable={false} className="block h-full w-full brightness-[1.45]" style={masked} />
+          </div>
         </div>
       )}
-      {!missing && <HeroParticles art={art} frameRef={frameRef} active={loaded} compact={!desktop} />}
+
+      {/* 3. Darkness that conceals and reveals: drifts slowly, never covers the faces fully. */}
+      <div
+        aria-hidden="true"
+        className="shadow-drift absolute -inset-[6%]"
+        style={{
+          background: dir.shade,
+          // The darkness itself has no edges either.
+          maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%)',
+        }}
+      />
+
+      {/* Protected faces: echoes keep out. */}
+      {faces.map((f, i) => (
+        <div key={i} data-echo-avoid data-face aria-hidden="true" className="absolute" style={{ left: f.x - frame.x, top: f.y - frame.y, width: f.w, height: f.h }} />
+      ))}
     </div>
   );
 }

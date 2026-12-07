@@ -1,20 +1,22 @@
 {
-  "hero-desktop": {
-    "width": 1666,
-    "height": 938,
-    "offsetX": 3,
-    "offsetY": 1,
-    "cols": 238,
-    "rows": 134,
-    "cell": 7
+  "desktop": {
+    "kind": "group-interim",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      960,
+      1440,
+      1672
+    ]
   },
-  "hero-mobile": {
-    "width": 936,
+  "mobile": {
+    "kind": "group-interim",
+    "width": 941,
     "height": 1672,
-    "offsetX": 2,
-    "offsetY": 0,
-    "cols": 117,
-    "rows": 209,
-    "cell": 8
+    "widths": [
+      480,
+      720,
+      941
+    ]
   }
 }

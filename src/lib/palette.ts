@@ -1,8 +1,9 @@
-/** Brand palette, shared by CSS (see index.css @theme) and canvas renderers. */
+/** Shadow Generation palette, shared by CSS (index.css @theme) and canvas layers. */
 export const palette = {
-  ink: '#080808',
+  black: '#050505', // absolute black: the environment
+  shadow: '#0C0C0C', // deep shadow: pools of depth
   graphite: '#181818',
-  ember: '#FF591F',
-  bone: '#F2F0EA',
-  ash: '#777777',
+  ash: '#454545',
+  ember: '#FF591F', // signal orange: accent only
+  bone: '#F2F0EA', // warm white
 } as const;
