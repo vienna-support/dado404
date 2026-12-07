@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #080808;
+  --color-graphite: #181818;
+  --color-ember: #ff591f;
+  --color-ash: #777777;
+  --color-bone: #f2f0ea;
+
+  --font-display: 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', 'Noto Kufi Arabic', system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-bone);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-ember);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ember);
+    outline-offset: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Large display type: no tracking for Arabic, tight leading. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 1.38;
+    letter-spacing: 0;
+    font-feature-settings: 'kern', 'liga', 'calt';
+  }
+
+  /* Torn, pixel-edged highlight band behind the tagline. */
+  .ember-band {
+    --step: 8px;
+    position: relative;
+    isolation: isolate;
+  }
+  .ember-band::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-ember);
+    transform: skewX(-8deg);
+    clip-path: polygon(
+      0 18%, 1.5% 18%, 1.5% 0, 100% 0, 100% 82%, 98.5% 82%, 98.5% 100%, 3% 100%, 3% 84%, 0 84%
+    );
+  }
+
+  .marquee-track {
+    animation: marquee var(--duration, 60s) linear infinite;
+    will-change: transform;
+  }
+  .marquee-track[data-reverse='true'] {
+    animation-direction: reverse;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+
+  .scan-line {
+    animation: scan 2.4s var(--ease-out-expo) infinite;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(50%, 0, 0);
+  }
+}
+
+@keyframes scan {
+  0% {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "hero-desktop": {
+    "width": 1666,
+    "height": 938,
+    "offsetX": 3,
+    "offsetY": 1,
+    "cols": 238,
+    "rows": 134,
+    "cell": 7
+  },
+  "hero-mobile": {
+    "width": 936,
+    "height": 1672,
+    "offsetX": 2,
+    "offsetY": 0,
+    "cols": 117,
+    "rows": 209,
+    "cell": 8
+  }
+}
