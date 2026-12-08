@@ -1,4 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { motion } from 'framer-motion';
+import { effects } from '../config/effects';
+import { reveal } from '../lib/reveal';
 import { palette } from '../lib/palette';
 import { createRng, valueNoise } from '../lib/random';
 import { fitCanvas } from '../lib/canvas';
@@ -15,18 +18,22 @@ import { useAnimationLoop } from '../hooks/useAnimationLoop';
  *     the hair line, where the group sinks below the fold and at the
  *     artwork/darkness transition towards the text
  *   - a few halftone dots (radius from noise) in the background around them
- *   Nothing inside a face box or over the text.
+ *   - a sparse bridge of fragments from the artwork's edge towards the text,
+ *     thinning to nothing before it (one composition, not two columns)
+ *   Nothing inside a face box or over the text; large areas stay fully dark.
+ * Hidden texture: a fine shadow halftone over the darkness that is never
+ *   drawn except where the reveal field is (THE REVEAL), bucketed by field cell.
  * Live layer (one canvas, batched fills):
  *   - a share of the squares twinkles; some detach and drift away
- *   - squares near the light glow brighter (the light reveals the environment)
+ *   - squares in the reveal field glow brighter, the hidden texture surfaces
  *   - fragments gather around an emerging echo; a leaving echo turns into squares
  *   - a mouse nudges the drifting fragments aside
  */
 type Tone = 0 | 1 | 2 | 3; // bone, ash, ember, deep ash
-const COLORS = [palette.bone, '#8a8884', palette.ember, '#3a3936'];
+const COLORS = [palette.bone, '#8a8884', palette.ember, palette.ash];
 const BUCKETS = 4;
 
-type Cell = { x: number; y: number; s: number; tone: Tone; a: number; dot: boolean; live: boolean; phase: number; speed: number; edge: boolean };
+type Cell = { x: number; y: number; s: number; tone: Tone; a: number; dot: boolean; live: boolean; phase: number; speed: number; edge: boolean; bridge: boolean };
 type P = { x: number; y: number; vx: number; vy: number; age: number; life: number; s: number; dot: boolean; tone: Tone; a: number; transient: boolean };
 
 const smooth = (a: number, b: number, v: number) => {
@@ -42,6 +49,9 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
   const liveCtx = useRef<CanvasRenderingContext2D | null>(null);
   const cells = useRef<Cell[]>([]);
   const edgeCells = useRef<Cell[]>([]);
+  const bridgeCells = useRef<Cell[]>([]);
+  /** Hidden texture points (x, y, r) per reveal-field cell. */
+  const texture = useRef<Map<number, number[]>>(new Map());
   const parts = useRef<P[]>([]);
   const glyphProbe = useRef<CanvasRenderingContext2D | null>(null);
   const batchRef = useRef<number[][]>(Array.from({ length: COLORS.length * BUCKETS }, () => []));
@@ -65,10 +75,10 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
       });
     const blocked = (x: number, y: number, s: number) =>
       x < 0 || y < 0 || x > W - s || y > H - s || avoid.some((a) => x + s > a.x && x < a.x + a.w && y + s > a.y && y < a.y + a.h);
-    const add = (x: number, y: number, s: number, tone: Tone, a: number, dot = false, edge = false) => {
+    const add = (x: number, y: number, s: number, tone: Tone, a: number, dot = false, edge = false, bridge = false) => {
       if (blocked(x, y, s)) return;
       const live = !dot && rng() < 0.12;
-      out.push({ x, y, s, tone, a, dot, live, phase: rng() * Math.PI * 2, speed: 0.4 + rng() * 1.1, edge });
+      out.push({ x, y, s, tone, a, dot, live, phase: rng() * Math.PI * 2, speed: 0.4 + rng() * 1.1, edge, bridge });
     };
     const pickTone = (warm: number): Tone => {
       const r = rng();
@@ -144,8 +154,57 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
       }
     }
 
+    // 5. The bridge: fragments carried from the artwork's edge across the centre,
+    //    thinning out before the title. Clustered by noise, so whole areas stay black.
+    const textLeft = stage.textLeft;
+    if (!compact && effects.pixelBridge && textLeft > F.x + F.w) {
+      const x0 = F.x + F.w * 0.86;
+      const x1 = textLeft - 28;
+      for (let y = snap(VH * 0.14); y < VH * 0.92; y += g) {
+        const vy = (y - VH * 0.14) / (VH * 0.78);
+        const band = smooth(0, 0.2, vy) * (1 - smooth(0.75, 1, vy));
+        for (let x = snap(x0); x < x1; x += g) {
+          const t = (x - x0) / (x1 - x0);
+          const n = valueNoise(x * 0.01 + 77, y * 0.01 + 3);
+          const n2 = valueNoise(x * 0.05 + 5, y * 0.05 + 21);
+          const p = Math.pow(1 - t, 2.2) * smooth(0.45, 0.85, n) * band * 0.42;
+          if (rng() > p) continue;
+          const dot = rng() < 0.45;
+          if (dot) add(x, y, 0.6 + rng() * 0.7, rng() < 0.6 ? 1 : 0, 0.18 + rng() * 0.3, true, false, true);
+          else add(x, y, rng() < 0.35 ? g - 1 : Math.max(1, Math.floor(g / 2)), n2 > 0.72 && rng() < 0.5 ? 2 : rng() < 0.6 ? 3 : 1, (0.25 + rng() * 0.45) * (1 - t * 0.6), false, false, true);
+        }
+      }
+    }
+
     cells.current = out;
     edgeCells.current = out.filter((c) => c.edge);
+    bridgeCells.current = out.filter((c) => c.bridge && !c.dot);
+
+    // Hidden shadow texture (only ever drawn inside the reveal field). Not over the
+    // body of the artwork (it carries its own texture: never halftone twice), never
+    // over a face or the text.
+    const tex = new Map<number, number[]>();
+    if (effects.revealField && effects.revealTexture) {
+      const tp = compact ? 5 : 6;
+      const inner = { x: S.x + S.w * 0.12, y: S.y + S.h * 0.06, w: S.w * 0.76, h: S.h };
+      reveal.resize(W, H);
+      for (let y = tp; y < H; y += tp) {
+        for (let x = tp; x < W; x += tp) {
+          if (x > inner.x && x < inner.x + inner.w && y > inner.y && y < inner.y + inner.h) continue;
+          const n = valueNoise(x * 0.02 + 101, y * 0.02 + 7);
+          if (n < 0.3) continue;
+          const jx = x + (rng() - 0.5) * 1.5;
+          const jy = y + (rng() - 0.5) * 1.5;
+          if (blocked(jx, jy, 1)) continue;
+          const i = Math.floor(jy / reveal.cell) * reveal.cols + Math.floor(jx / reveal.cell);
+          const r = 0.35 + smooth(0.3, 1, n) * 0.85;
+          const list = tex.get(i);
+          if (list) list.push(jx, jy, r);
+          else tex.set(i, [jx, jy, r]);
+        }
+      }
+    }
+    texture.current = tex;
     drawStatic();
   };
 
@@ -180,19 +239,21 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
   const inFace = (x: number, y: number) => stage.faces.some((f) => x > f.x && x < f.x + f.w && y > f.y && y < f.y + f.h);
 
   const spawn = (p: P | null, warm: boolean): P | null => {
-    const src = edgeCells.current;
+    // Most fragments leave the left edge; some travel the bridge towards the text.
+    const fromBridge = bridgeCells.current.length > 0 && Math.random() < 0.3;
+    const src = fromBridge ? bridgeCells.current : edgeCells.current;
     if (!src.length) return null;
     for (let attempt = 0; attempt < 8; attempt++) {
       const c = src[Math.floor(Math.random() * src.length)];
       if (inFace(c.x, c.y)) continue;
-      const life = 5 + Math.random() * 7;
+      const life = fromBridge ? 4 + Math.random() * 5 : 5 + Math.random() * 7;
       const next = p ?? ({} as P);
       // A fragment detaches from its cluster and drifts outward, slowly.
       Object.assign(next, {
         x: c.x,
         y: c.y,
-        vx: -(2 + Math.random() * 9),
-        vy: (Math.random() - 0.65) * 5,
+        vx: fromBridge ? 1.5 + Math.random() * 5 : -(2 + Math.random() * 9),
+        vy: (Math.random() - (fromBridge ? 0.5 : 0.65)) * (fromBridge ? 3 : 5),
         life,
         age: warm ? Math.random() * life : 0,
         s: Math.random() < 0.3 ? 0.6 + Math.random() * 0.8 : Math.max(1, c.s * (0.4 + Math.random() * 0.5)),
@@ -245,6 +306,7 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
     return onEchoBurst((b: EchoBurst) => {
       const live = parts.current.filter((p) => p.transient).length;
       if (b.kind === 'aura') {
+        if (!effects.echoAura) return;
         if (live > 300) return;
         const n = compact ? 8 : 16;
         for (let i = 0; i < n; i++) {
@@ -311,13 +373,20 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
 
   /* ---------- frame ---------- */
   const R = compact ? 150 : 260;
+  // How revealed a point is: the reveal field (with its fading memory), or, with
+  // the field switched off, the plain distance to the light.
+  const revealedAt = (x: number, y: number) => {
+    if (effects.revealField) return reveal.at(x, y);
+    const d = Math.hypot(x - stage.light.x, y - stage.light.y);
+    return d < R ? 1 - d / R : 0;
+  };
   const paint = (time: number, delta: number) => {
     const ctx = liveCtx.current;
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
     const L = stage.light;
     const push = L.pointer;
-    const intro = Math.min(1, Math.max(0, (time - 1.2) / 1.8));
+    const intro = Math.min(1, Math.max(0, (time - 0.3) / 1.2));
     const items = parts.current;
     for (let i = items.length - 1; i >= 0; i--) {
       const p = items[i];
@@ -327,7 +396,8 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
       const k = Math.min(1, p.age / 2);
       p.x += p.vx * delta * k;
       p.y += p.vy * delta * k;
-      if (!p.transient && p.age < p.life - 0.5 && inFace(p.x, p.y)) p.life = p.age + 0.5;
+      // Fade before a face, and before the text column (the bridge never reaches the title).
+      if (!p.transient && p.age < p.life - 0.5 && (inFace(p.x, p.y) || (stage.textLeft > 0 && p.x > stage.textLeft - 30))) p.life = p.age + 0.5;
       if (p.age >= p.life && (p.transient || !spawn(p, false))) items.splice(i, 1);
     }
 
@@ -337,16 +407,27 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
     const put = (tone: Tone, alpha: number, x: number, y: number, s: number, dot: boolean) => {
       if (alpha < 0.03) return;
       const b = Math.min(BUCKETS - 1, Math.floor(alpha * BUCKETS));
-      batches[(tone === 3 ? 1 : tone) * BUCKETS + b].push(x, y, dot ? -s : s);
+      batches[tone * BUCKETS + b].push(x, y, dot ? -s : s);
     };
 
-    // Twinkling cells, and every cell near the light (the light reveals the environment).
-    const R2 = R * R;
+    // THE REVEAL: the hidden shadow texture, only in the revealed field cells.
+    if (effects.revealField && texture.current.size) {
+      const n = reveal.cols * reveal.rows;
+      for (let i = 0; i < n; i++) {
+        const v = reveal.cellValue(i);
+        if (v < 0.04) continue;
+        const pts = texture.current.get(i);
+        if (!pts) continue;
+        for (let j = 0; j < pts.length; j += 3) {
+          const a = reveal.at(pts[j], pts[j + 1]);
+          put(3, Math.min(1, a * a * 1.1), pts[j], pts[j + 1], pts[j + 2], true);
+        }
+      }
+    }
+
+    // Twinkling cells, and every cell the reveal reaches.
     for (const c of cells.current) {
-      const dx = c.x - L.x;
-      const dy = c.y - L.y;
-      const d2 = dx * dx + dy * dy;
-      const near = d2 < R2 ? 1 - Math.sqrt(d2) / R : 0;
+      const near = revealedAt(c.x, c.y);
       if (c.live) put(c.tone, c.a * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * c.speed + c.phase))) * intro + near * 0.5, c.x, c.y, c.s, c.dot);
       else if (near > 0) put(c.tone, near * near * (c.dot ? 0.35 : 0.55) * intro, c.x, c.y, c.s, c.dot);
     }
@@ -358,7 +439,7 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
       const dx = p.x - L.x;
       const dy = p.y - L.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
-      const near = Math.max(0, 1 - dist / 320);
+      const near = Math.max(revealedAt(p.x, p.y), push ? Math.max(0, 1 - dist / 320) : 0);
       let x = p.x;
       let y = p.y;
       if (push && near > 0.75) {
@@ -390,7 +471,15 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
 
   return (
     <>
-      <canvas ref={staticRef} aria-hidden="true" className="pointer-events-none absolute inset-0 block h-full w-full" />
+      {/* The clusters are there from the start and deepen between 0.4 and 1.3 s. */}
+      <motion.canvas
+        ref={staticRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 block h-full w-full"
+        initial={reduced ? false : { opacity: 0.35 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.9, delay: 0.4, ease: 'easeOut' }}
+      />
       <canvas ref={liveRef} aria-hidden="true" className="pointer-events-none absolute inset-0 block h-full w-full" />
     </>
   );

@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import manifest from '../assets/hero/manifest.json';
 import { group, shadow, type Box, type Layout } from '../content/artDirection';
+import { effects } from '../config/effects';
 import { stage, stageChanged, type Rect } from '../lib/stage';
 
 /*
@@ -83,9 +84,10 @@ export function HeroArtwork({ layout, width: W, height: H, viewHeight, textLeft,
     stage.faces = faces;
     stage.subject = toRect(group.subject, frame);
     stage.layout = layout;
+    stage.textLeft = layout === 'desktop' ? textLeft : 0;
     stageChanged();
     onFaceEnd?.(Math.max(...faces.map((f) => f.y + f.h)));
-  }, [frame, faces, layout, onFaceEnd]);
+  }, [frame, faces, layout, textLeft, onFaceEnd]);
 
   const look = useMemo(() => {
     if (!frame) return null;
@@ -106,7 +108,7 @@ export function HeroArtwork({ layout, width: W, height: H, viewHeight, textLeft,
         className="absolute inset-0 block"
         initial={false}
         animate={{ opacity: loaded ? 1 : 0.08 }}
-        transition={{ duration: reduced ? 0 : 2.4, delay: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: reduced ? 0 : 1.6, ease: [0.22, 1, 0.36, 1] }}
       >
         <source type="image/avif" srcSet={srcSet('avif')} sizes={sizes} />
         <source type="image/webp" srcSet={srcSet('webp')} sizes={sizes} />
@@ -129,7 +131,7 @@ export function HeroArtwork({ layout, width: W, height: H, viewHeight, textLeft,
       </motion.picture>
 
       {/* 2. The lit window: a gently brighter view of the same image, moved by ShadowLighting. */}
-      {litSrc && !reduced && (
+      {litSrc && !reduced && effects.litWindow && (
         <div
           data-light-window
           aria-hidden="true"
@@ -144,7 +146,7 @@ export function HeroArtwork({ layout, width: W, height: H, viewHeight, textLeft,
           }}
         >
           <div data-light-inner className="absolute top-0 left-0 will-change-transform" style={{ width: frame.w, height: frame.h }}>
-            <img src={litSrc} alt="" draggable={false} className="block h-full w-full brightness-[1.22] contrast-[1.06]" style={masked} />
+            <img src={litSrc} alt="" draggable={false} className="block h-full w-full brightness-[1.1] contrast-[1.04]" style={masked} />
           </div>
         </div>
       )}
@@ -152,7 +154,7 @@ export function HeroArtwork({ layout, width: W, height: H, viewHeight, textLeft,
       {/* 3. Darkness that conceals and reveals: drifts slowly, never covers the faces fully. */}
       <div
         aria-hidden="true"
-        className="shadow-drift absolute -inset-[4%]"
+        className={`${effects.shadowDrift ? 'shadow-drift ' : ''}absolute -inset-[4%]`}
         style={{
           background: look.shade,
           maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)',

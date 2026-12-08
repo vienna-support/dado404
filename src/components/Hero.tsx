@@ -20,16 +20,18 @@ import { ShadowLighting } from './ShadowLighting';
  * Mobile: brand → portrait → transition → title → statement → support → narrative;
  * the screen grows rather than letting the text run over the faces.
  *
- * Entrance: environment (0 s) → group emerges (0.25–2.6 s) → fragments (1.2 s)
- * → title (0.7 s) → statement (1.3 s) → echoes (≈2.6 s). All text is in the
- * DOM from the first paint; nothing waits on the animation.
+ * Entrance (MotionController): 0–0.5 s title, statement and group are already
+ * there and the first fragments appear → 0.5–1.2 s the shadows and pixel
+ * clusters deepen → 1.2–2 s the echoes begin and the light wakes → then a calm
+ * ambient state. All text is in the DOM from the first paint; nothing essential
+ * waits on the animation.
  */
 const ease = [0.16, 1, 0.3, 1] as const;
 
 function Line({ children, delay, className }: { children: ReactNode; delay: number; className: string }) {
   return (
     <span className="-mb-[0.1em] block overflow-y-clip pb-[0.12em]">
-      <motion.span className={`block ${className}`} initial={{ y: '106%' }} animate={{ y: '0%' }} transition={{ duration: 1.2, delay, ease }}>
+      <motion.span className={`block ${className}`} initial={{ y: '106%' }} animate={{ y: '0%' }} transition={{ duration: 0.9, delay, ease }}>
         {children}
       </motion.span>
     </span>
@@ -44,7 +46,7 @@ function FadeIn({ children, delay, className, ...data }: { children: ReactNode; 
       className={className}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 1, delay, ease }}
+      transition={{ duration: 0.8, delay, ease }}
     >
       {children}
     </motion.div>
@@ -106,26 +108,26 @@ export function Hero() {
             data-echo-avoid
             className="font-display text-[clamp(3.1rem,14.5vw,6rem)] leading-[1.06] font-black lg:text-[clamp(4.5rem,6.9vw,10.5rem)]"
           >
-            <Line delay={0.7} className="text-bone">
+            <Line delay={0.05} className="text-bone">
               {project.titleLines[0]}
             </Line>
-            <Line delay={0.85} className="text-ember">
+            <Line delay={0.15} className="text-ember">
               {project.titleLines[1]}
             </Line>
           </h1>
 
-          <FadeIn delay={1.3} className="mt-5 flex items-center gap-4 lg:mt-9 lg:gap-5">
+          <FadeIn delay={0.3} className="mt-5 flex items-center gap-4 lg:mt-9 lg:gap-5">
             <span aria-hidden="true" className="h-[3px] w-7 shrink-0 bg-ember lg:w-10" />
             <p className="font-display text-[clamp(1.12rem,5.2vw,1.6rem)] leading-snug font-bold text-bone lg:text-[clamp(1.5rem,2.1vw,2.6rem)]">
               {project.headline}
             </p>
           </FadeIn>
 
-          <FadeIn delay={1.5} className="mt-3 lg:mt-5">
+          <FadeIn delay={0.4} className="mt-3 lg:mt-5">
             <p className="font-body text-base font-medium text-bone/70 lg:text-[clamp(1.05rem,1.15vw,1.4rem)]">{project.support}</p>
           </FadeIn>
 
-          <FadeIn delay={1.7} data-narrative className="mt-5 max-w-[34rem] border-t border-bone/10 pt-4 lg:mt-10 lg:pt-6">
+          <FadeIn delay={0.5} data-narrative className="mt-5 max-w-[34rem] border-t border-bone/10 pt-4 lg:mt-10 lg:pt-6">
             <p className="font-body text-[0.95rem] leading-relaxed text-bone/55 lg:text-[clamp(1rem,1vw,1.2rem)]">
               {project.narrative.map((part, i) =>
                 part.quote ? (

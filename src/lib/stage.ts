@@ -12,6 +12,8 @@ export const stage = {
   /** Bounding box of the people, hero coordinates. */
   subject: { x: 0, y: 0, w: 0, h: 0 } as Rect,
   layout: 'desktop' as 'desktop' | 'mobile',
+  /** Desktop: x where the text column begins (hero px); 0 on mobile. */
+  textLeft: 0,
   /** Light position in hero coordinates; `pointer` = following a mouse. */
   light: { x: 0, y: 0, pointer: false },
   version: 0,
