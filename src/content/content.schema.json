@@ -9,6 +9,7 @@
     "hero",
     "navigation",
     "stickers",
+    "footer",
     "echoes"
   ],
   "patternProperties": {
@@ -263,6 +264,34 @@
         "thinkingEcho": {
           "$ref": "#/definitions/text",
           "description": "Ambient expression that sometimes floats near the thinking-man sticker (no bubble, never presented as his words)."
+        }
+      }
+    },
+    "footer": {
+      "description": "The small footer at the bottom of the screen.",
+      "type": "object",
+      "required": [
+        "platform",
+        "signature",
+        "domain"
+      ],
+      "patternProperties": {
+        "^[$_]": {}
+      },
+      "additionalProperties": false,
+      "properties": {
+        "platform": {
+          "$ref": "#/definitions/text",
+          "description": "Platform line (muted)."
+        },
+        "signature": {
+          "$ref": "#/definitions/text",
+          "description": "Satirical signature (subtle orange)."
+        },
+        "domain": {
+          "$ref": "#/definitions/text",
+          "pattern": "^[^\\s]+\\.[^\\s]+$",
+          "description": "Domain, shown left-to-right, e.g. DADO404.COM."
         }
       }
     },

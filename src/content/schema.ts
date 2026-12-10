@@ -36,6 +36,7 @@ export type SiteContent = {
     labels: { dadoAlien: string; manAlien: string; manThinking: string };
     thinkingEcho: string;
   };
+  footer: { platform: string; signature: string; domain: string };
   echoes: EchoEntry[];
 };
 
@@ -71,6 +72,7 @@ const SHAPE: Record<string, Rule> = {
       thinkingEcho: 'text',
     },
   },
+  footer: { object: { platform: 'text', signature: 'text', domain: 'text' } },
   echoes: { array: 'echo', min: 1, max: 300 },
 };
 
@@ -150,6 +152,8 @@ export function validateContent(raw: unknown): ValidationResult {
   if (c.meta.description.length > 170) warnings.push(`meta.description: ${c.meta.description.length} characters; search engines show about 155–160`);
   for (const t of c.hero.titleLines) if (t.length > 14) warnings.push(`hero.titleLines: "${t}" is long for the large title; check it on mobile`);
   if (c.hero.headline.length > 60) warnings.push('hero.headline: longer than 60 characters; check it on mobile');
+  if (/\s/.test(c.footer.domain) || !c.footer.domain.includes('.')) warnings.push(`footer.domain: "${c.footer.domain}" does not look like a domain name`);
+  if (c.footer.platform.length + c.footer.signature.length > 70) warnings.push('footer: platform + signature longer than 70 characters; the footer may wrap on phones');
   if (c.hero.support.length > 140) warnings.push('hero.support: longer than 140 characters; check it on mobile');
   return { errors, warnings };
 }

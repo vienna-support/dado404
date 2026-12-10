@@ -115,10 +115,15 @@ export function StickerEngine({ root, compact, reduced }: Props) {
     };
 
     /* ---------- geometry ---------- */
+    // The footer is the stage's floor: the layer ends at its top edge (clipped there), so
+    // stickers rise from behind the footer line and never cover it.
     const view = () => {
       const r = root.current!.getBoundingClientRect();
+      const footer = root.current!.querySelector('footer')?.getBoundingClientRect();
+      const floor = footer ? footer.top - r.top : r.height;
+      host.style.bottom = `${Math.max(0, r.height - floor)}px`;
       const top = Math.max(0, -r.top);
-      return { W: r.width, top, bottom: Math.min(r.height, window.innerHeight - r.top), base: r };
+      return { W: r.width, top, bottom: Math.min(floor, window.innerHeight - r.top), base: r };
     };
     /** echoes: 'all' (first choice), 'readable' (faint background echoes may sit behind), 'none' (the rocket's flyby). */
     const obstacles = (self: HTMLElement | null, echoes: 'all' | 'readable' | 'none'): Box[] => {
@@ -129,7 +134,7 @@ export function StickerEngine({ root, compact, reduced }: Props) {
         return { l: r.left - base.left, t: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top };
       };
       const list = Array.from(el.querySelectorAll('[data-echo-avoid]'))
-        .filter((n) => n !== self && !self?.contains(n))
+        .filter((n) => n !== self && !self?.contains(n) && !n.closest('footer')) // below the floor anyway
         .map(rel);
       stage.faces.forEach((f) => list.push({ l: f.x, t: f.y, r: f.x + f.w, b: f.y + f.h }));
       // The hidden echoes count too: they surface under the light.
@@ -211,7 +216,7 @@ export function StickerEngine({ root, compact, reduced }: Props) {
         const fromBottom = Math.random() < 0.4;
         const x0 = fromBottom ? rand([-w * 0.2, W * 0.45]) : -w - 10;
         const y0 = fromBottom ? bottom + 10 : rand([top + (bottom - top) * 0.25, bottom - h]);
-        const angle = (rand(compact ? [8, 30] : [14, 34]) * Math.PI) / 180; // above the horizon
+        const angle = (rand(compact ? [8, 30] : [8, 34]) * Math.PI) / 180; // above the horizon
         // Travel until fully outside (right edge or top edge).
         const toRight = (W + 10 - x0) / Math.cos(angle);
         const toTop = (y0 - (top - h - 10)) / Math.sin(angle);

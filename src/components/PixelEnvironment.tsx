@@ -69,7 +69,7 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
     const host = root.current?.getBoundingClientRect();
     const avoid: Rect[] = stage.faces.map((f) => ({ x: f.x - 4, y: f.y - 4, w: f.w + 8, h: f.h + 8 }));
     if (host)
-      root.current!.querySelectorAll<HTMLElement>('main [data-echo-avoid], header [data-echo-avoid]').forEach((n) => {
+      root.current!.querySelectorAll<HTMLElement>('main [data-echo-avoid], header [data-echo-avoid], footer [data-echo-avoid]').forEach((n) => {
         const r = n.getBoundingClientRect();
         avoid.push({ x: r.left - host.left - 20, y: r.top - host.top - 16, w: r.width + 40, h: r.height + 32 });
       });

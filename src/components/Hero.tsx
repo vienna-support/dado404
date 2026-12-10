@@ -4,6 +4,7 @@ import { content } from '../content';
 import { useElementSize } from '../hooks/useElementSize';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { HeroArtwork } from './HeroArtwork';
+import { MinimalFooter } from './MinimalFooter';
 import { MinimalNavigation } from './MinimalNavigation';
 import { PixelEnvironment } from './PixelEnvironment';
 import { ShadowEchoes } from './ShadowEchoes';
@@ -14,7 +15,7 @@ import { StickerEngine } from './StickerEngine';
  * SHADOW GENERATION: the single-screen experience. Layers, back to front:
  *   ShadowBackground (App) → HeroArtwork (image + darkness + lit window)
  *   → PixelEnvironment (canvas) → ShadowEchoes (HTML text) → HeroTypography
- *   → StickerEngine (the owner's stickers, easter eggs) → MinimalNavigation
+ *   → StickerEngine (the owner's stickers, easter eggs) → MinimalNavigation + MinimalFooter
  * ShadowLighting drives the light for all of them.
  *
  * Desktop: one composition, artwork ≈ 60–65 % of the width on the left, the
@@ -102,7 +103,7 @@ export function Hero() {
       <MinimalNavigation showLight={desktop && mouse && !reduced} lightOn={lightOn} onToggleLight={() => setLightOn((v) => !v)} />
 
       <main
-        className="relative z-10 flex w-full flex-1 flex-col justify-end px-5 pb-[max(2.25rem,calc(env(safe-area-inset-bottom)+1.5rem))] sm:px-8 lg:justify-center lg:px-[max(3.5rem,4vw)] lg:pt-16 lg:pb-8"
+        className="relative z-10 flex w-full flex-1 flex-col justify-end px-5 pb-4 sm:px-8 lg:justify-center lg:px-[max(3.5rem,4vw)] lg:pt-16 lg:pb-0"
         // Mobile: the text never starts above the last face (the screen grows instead).
         style={!desktop && faceEnd ? { paddingTop: faceEnd - 8 } : undefined}
       >
@@ -146,6 +147,8 @@ export function Hero() {
           </FadeIn>
         </div>
       </main>
+
+      <MinimalFooter />
     </div>
   );
 }
