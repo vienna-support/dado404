@@ -20,4 +20,15 @@ export const effects = {
   litWindow: true,
   /** The slow drift of the shade above the artwork. */
   shadowDrift: true,
+  /** Digital Echoes 2.0: more simultaneous expressions at several depths (off: the 2.0 density). */
+  denseEchoes: true,
+  /** The sticker engine (all four characters). */
+  stickers: true,
+  /** Individual characters. */
+  stickerRocket: true,
+  stickerDadoAlien: true,
+  stickerManAlien: true,
+  stickerManThinking: true,
+  /** The rocket's orange pixel trail. */
+  stickerTrail: true,
 } as const;

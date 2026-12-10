@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { artwork, expressions, project } from '../content/copy';
+import { artwork, project } from '../content/copy';
 import { useElementSize } from '../hooks/useElementSize';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { HeroArtwork } from './HeroArtwork';
@@ -8,11 +8,13 @@ import { MinimalNavigation } from './MinimalNavigation';
 import { PixelEnvironment } from './PixelEnvironment';
 import { ShadowEchoes } from './ShadowEchoes';
 import { ShadowLighting } from './ShadowLighting';
+import { StickerEngine } from './StickerEngine';
 
 /*
  * SHADOW GENERATION: the single-screen experience. Layers, back to front:
  *   ShadowBackground (App) → HeroArtwork (image + darkness + lit window)
- *   → PixelEnvironment (canvas) → ShadowEchoes (HTML text) → HeroTypography → MinimalNavigation
+ *   → PixelEnvironment (canvas) → ShadowEchoes (HTML text) → HeroTypography
+ *   → StickerEngine (the owner's stickers, easter eggs) → MinimalNavigation
  * ShadowLighting drives the light for all of them.
  *
  * Desktop: one composition, artwork ≈ 60–65 % of the width on the left, the
@@ -93,7 +95,9 @@ export function Hero() {
         onFaceEnd={onFaceEnd}
       />
       <PixelEnvironment root={rootRef} width={width} height={height} viewHeight={viewHeight} reduced={reduced} compact={!desktop} />
-      <ShadowEchoes phrases={expressions} root={rootRef} width={width} height={height} compact={!desktop} reduced={reduced} />
+      <ShadowEchoes root={rootRef} width={width} height={height} compact={!desktop} reduced={reduced} />
+
+      <StickerEngine root={rootRef} compact={!desktop} reduced={reduced} />
 
       <MinimalNavigation showLight={desktop && mouse && !reduced} lightOn={lightOn} onToggleLight={() => setLightOn((v) => !v)} />
 

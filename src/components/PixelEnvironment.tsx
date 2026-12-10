@@ -5,7 +5,7 @@ import { reveal } from '../lib/reveal';
 import { palette } from '../lib/palette';
 import { createRng, valueNoise } from '../lib/random';
 import { fitCanvas } from '../lib/canvas';
-import { stage, onStageChange, onEchoBurst, type EchoBurst, type Rect } from '../lib/stage';
+import { stage, onStageChange, onEchoBurst, onPixelEvent, type EchoBurst, type PixelEvent, type Rect } from '../lib/stage';
 import { useAnimationLoop } from '../hooks/useAnimationLoop';
 
 /*
@@ -365,6 +365,83 @@ export function PixelEnvironment({ root, width: W, height: H, viewHeight, reduce
           dot: false,
           tone: b.ember ? 2 : Math.random() < 0.35 ? 1 : 0,
           a: 0.45 + Math.random() * 0.3,
+          transient: true,
+        });
+      }
+    });
+  }, [reduced, compact]);
+
+  // Stickers: the rocket leaves a few orange squares; a leaving sticker dissolves into its own pixels.
+  useEffect(() => {
+    if (reduced) return;
+    return onPixelEvent((e: PixelEvent) => {
+      const live = parts.current.filter((p) => p.transient).length;
+      if (e.kind === 'trail') {
+        if (live > 400) return;
+        const n = 1 + (Math.random() < 0.5 ? 1 : 0);
+        for (let i = 0; i < n; i++) {
+          const x = e.x + (Math.random() - 0.5) * 8;
+          const y = e.y + (Math.random() - 0.5) * 8;
+          if (inFace(x, y)) continue;
+          parts.current.push({
+            x: Math.round(x),
+            y: Math.round(y),
+            vx: -e.vx * 0.04 + (Math.random() - 0.5) * 4,
+            vy: -e.vy * 0.04 + 2 + Math.random() * 3,
+            age: 0,
+            life: 1 + Math.random() * 0.6,
+            s: Math.random() < 0.6 ? 2 : 3,
+            dot: false,
+            tone: Math.random() < 0.8 ? 2 : 0,
+            a: 0.5 + Math.random() * 0.35,
+            transient: true,
+          });
+        }
+        return;
+      }
+      if (!glyphProbe.current) glyphProbe.current = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const gp = glyphProbe.current!;
+      const w = Math.ceil(e.w);
+      const h = Math.ceil(e.h);
+      if (w < 2 || h < 2) return;
+      gp.canvas.width = w;
+      gp.canvas.height = h;
+      gp.clearRect(0, 0, w, h);
+      gp.drawImage(e.img, 0, 0, w, h);
+      const data = gp.getImageData(0, 0, w, h).data;
+      const step = compact ? 4 : 5;
+      const budget = compact ? 110 : 200;
+      if (live > budget * 2) return;
+      const pts: number[] = [];
+      for (let y = 0; y < h; y += step)
+        for (let x = 0; x < w; x += step) {
+          const k = (y * w + x) * 4;
+          if (data[k + 3] < 140) continue;
+          const r = data[k];
+          const g = data[k + 1];
+          const b = data[k + 2];
+          // Its own colours, folded into the site palette: warm → ember, light → bone, the rest → ash.
+          const tone: Tone = r > 170 && r > g * 1.3 && r > b * 1.6 ? 2 : r + g + b > 480 ? 0 : 1;
+          pts.push(x, y, tone);
+        }
+      const keep = Math.min(1, budget / (pts.length / 3));
+      for (let i = 0; i < pts.length; i += 3) {
+        if (Math.random() > keep) continue;
+        const ly = pts[i + 1];
+        const x = e.x + pts[i];
+        const y = e.y + ly;
+        if (inFace(x, y)) continue;
+        parts.current.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 8,
+          vy: -(1 + Math.random() * 6) - (ly / h) * 2,
+          age: -(1 - ly / h) * 0.4, // the top lets go first
+          life: 1.2 + Math.random() * 1.4,
+          s: 1 + Math.floor(Math.random() * 2),
+          dot: false,
+          tone: pts[i + 2] as Tone,
+          a: 0.4 + Math.random() * 0.3,
           transient: true,
         });
       }

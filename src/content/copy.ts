@@ -25,34 +25,5 @@ export const project = {
   ] as const,
 };
 
-/**
- * Shadow Echoes: cultural references supplied by the project owner. Visual
- * texture only: never profiles, accusations, categories or navigation.
- */
-export const expressions = [
-  'كبس كبس',
-  'بوكس بوكس',
-  'مع حمادي في البوكس',
-  'تونس ما تخسرش',
-  'قطعتلي رزقي',
-  'داعمين يفرحوا بيا',
-  'يشطب',
-  'لا يجوز',
-  'لا للرذيلة',
-  'بيسو وقلوب',
-  'بص طراشق',
-  'للمصداقية',
-  'كبارة',
-  'ولد الدرباكة',
-  'بعرورة',
-  'صاحب الدراجة',
-  'ولد سيدي بوسعيد',
-  'فجعة',
-  'دبابة ماقون',
-  'زبط',
-  'عم رزوقة',
-  'سمير الحاج',
-  'لوكا الحاجة',
-  'باباكرارزي',
-  'بوكش بوكش',
-] as const;
+/** The Digital Echoes phrases live in their own collection: see expressions.ts. */
+export { expressions } from './expressions';

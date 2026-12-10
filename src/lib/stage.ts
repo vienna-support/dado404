@@ -52,3 +52,31 @@ export function onEchoBurst(fn: (b: EchoBurst) => void) {
 export function emitEchoBurst(b: EchoBurst) {
   bursts.forEach((fn) => fn(b));
 }
+
+/**
+ * Sticker → pixel environment. `trail`: a few orange squares left behind (the
+ * rocket). `image`: a sticker dissolves; its own pixels are sampled and handed
+ * over as squares.
+ */
+export type PixelEvent =
+  | { kind: 'trail'; x: number; y: number; vx: number; vy: number }
+  | { kind: 'image'; img: HTMLImageElement; x: number; y: number; w: number; h: number };
+const pixelEvents = new Set<(e: PixelEvent) => void>();
+export function onPixelEvent(fn: (e: PixelEvent) => void) {
+  pixelEvents.add(fn);
+  return () => void pixelEvents.delete(fn);
+}
+export function emitPixelEvent(e: PixelEvent) {
+  pixelEvents.forEach((fn) => fn(e));
+}
+
+/** Ask the echo system to bring up a given phrase near a point, if there is room (ambient only). */
+export type EchoRequest = { text: string; x: number; y: number; radius: number };
+const echoRequests = new Set<(r: EchoRequest) => void>();
+export function onEchoRequest(fn: (r: EchoRequest) => void) {
+  echoRequests.add(fn);
+  return () => void echoRequests.delete(fn);
+}
+export function requestEcho(r: EchoRequest) {
+  echoRequests.forEach((fn) => fn(r));
+}
