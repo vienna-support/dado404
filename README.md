@@ -44,21 +44,29 @@ No linter is configured in this project.
 | `stickers.thinkingEcho` | Expression that sometimes floats near the thinking-man sticker (no bubble, never his words) | Digital Echoes |
 | `echoes` | The floating Digital Echoes | around the portrait and text |
 
-**Echoes.** To add one, add a line to the `echoes` list; to remove one, delete its line (mind the commas: no comma after the last entry). Each entry is a text, or an object for finer control:
+**Echoes.** To add one, add a line to the `echoes` list; to remove one, delete its line (mind the commas: no comma after the last entry). Each entry is either a plain text or an object with optional settings, and the two forms can be mixed freely:
 
 ```json
 "echoes": [
   "كبس كبس",
-  { "text": "بوكش بوكش", "weight": 2 },
-  { "text": "زبط", "ember": false }
+  { "text": "بوكش بوكش", "weight": 3 },
+  { "text": "زبط", "enabled": false },
+  { "text": "فجعة", "ember": false }
 ]
 ```
 
-`weight` 2 makes a phrase come up about twice as often (0–10, default 1); `"ember": false` never shows it in orange. No phrase may appear twice. 1–4 words read best: longer phrases wrap onto two lines in narrow places and are skipped when there is no room. The list holds up to 300 entries.
+| Setting | Default | Meaning |
+|---|---|---|
+| `text` | required | The phrase, exactly as it should appear |
+| `weight` | `1` | Whole number 1–10: how often it comes up relative to the others (`3` ≈ three times as often) |
+| `enabled` | `true` | `false` keeps the phrase in the file but never shows it (switch it back on later without retyping) |
+| `ember` | `true` | `false` never shows it in orange |
+
+A plain text is the same as `{ "text": "…" }` with all defaults. No phrase may appear twice, enabled or not, and at least one must be enabled. `stickers.thinkingEcho` has its own setting: disabling the same phrase in `echoes` does not stop the sticker from showing it (the check warns about this). 1–4 words read best: longer phrases wrap onto two lines in narrow places and are skipped when there is no room. The list holds up to 300 entries.
 
 **Notes.** A key that starts with `_` is ignored, so you can leave notes: `"_note": "…"`. `"$schema"` lets editors such as VS Code autocomplete and underline mistakes while typing (rules in `src/content/content.schema.json`).
 
-**Validation.** `npm run content:check` reports, in plain words, missing or empty texts, unknown keys (typos), duplicate echoes, wrong types, and spaces around highlighted fragments. It warns, without failing, about texts that may be too long for search results or the mobile layout. The production build runs the same check and **refuses to build** with invalid content, so a broken file never reaches the server. A JSON syntax error (a missing comma or quote) is reported with its line.
+**Validation.** `npm run content:check` reports, in plain words, missing or empty texts, unknown keys (typos), duplicate echoes, wrong types (e.g. a weight that is not a whole number from 1 to 10), a list with every echo disabled, and spaces around highlighted fragments. It warns, without failing, about texts that may be too long for search results or the mobile layout. The production build runs the same check and **refuses to build** with invalid content, so a broken file never reaches the server. A JSON syntax error (a missing comma or quote) is reported with its line.
 
 **How the SEO works.** `index.html` holds placeholders only. At build time `vite.config.ts` fills in `<html lang dir>`, `<title>`, the description and the Open Graph tags from `content.json`, so search engines and link previews see the real text without running JavaScript. Check it after a build: `grep -E '<title>|description|og:' dist/index.html`.
 

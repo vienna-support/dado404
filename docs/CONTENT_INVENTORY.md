@@ -1,6 +1,6 @@
 # Dado404 (التطبيقة السوداء): Content Inventory
 
-Complete inventory of all website text, generated from `src/content/content.json` (the single source of truth) on branch `json-content`, based on commit `276cb2d`. Generated 2026-12-10.
+Complete inventory of all website text, generated from `src/content/content.json` (the single source of truth) on branch `json-content`, based on commit `bca0793`. Generated 2026-12-10.
 
 All text is reproduced exactly as it is in the source: Tunisian dialect, Arabic spelling, diacritics (shadda), punctuation (`...`, `،`, `؛`, `:`, `—`) and spacing are preserved. Nothing has been translated, corrected or rewritten.
 

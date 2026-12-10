@@ -31,9 +31,17 @@ export const brand = {
  *
  * Ambient cultural references, never profiles, accusations or quotations
  * attributed to anyone (including the people in the artwork or the stickers).
- * An entry is a plain string, or { text, weight?, ember? }: weight 2 comes up
- * about twice as often, ember false is never shown in orange.
+ * An entry is a plain string, or { text, weight?, enabled?, ember? }: weight 2
+ * comes up about twice as often, enabled false is never shown, ember false is
+ * never shown in orange. Simple strings mean weight 1, enabled, ember allowed.
  */
-const norm = (e: EchoEntry) => (typeof e === 'string' ? { text: e.trim(), weight: 1, ember: true } : { weight: 1, ember: true, ...e, text: e.text.trim() });
-export const expressionEntries = Array.from(new Map(content.echoes.map((e) => [norm(e).text, norm(e)])).values());
+type Expression = { text: string; weight: number; enabled: boolean; ember: boolean };
+const norm = (e: EchoEntry): Expression =>
+  typeof e === 'string'
+    ? { text: e.trim(), weight: 1, enabled: true, ember: true }
+    : { text: e.text.trim(), weight: e.weight ?? 1, enabled: e.enabled ?? true, ember: e.ember ?? true };
+/** Every entry, disabled ones included (for tools and audits). */
+export const allExpressions: readonly Expression[] = Array.from(new Map(content.echoes.map((e) => [norm(e).text, norm(e)])).values());
+/** The entries the Digital Echoes may show. */
+export const expressionEntries: readonly Expression[] = allExpressions.filter((e) => e.enabled);
 export const expressions: readonly string[] = expressionEntries.map((e) => e.text);

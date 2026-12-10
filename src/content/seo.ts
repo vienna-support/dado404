@@ -4,7 +4,7 @@
  * JavaScript read the real metadata. Used by the Vite plugin in vite.config.ts
  * (dev server and production build). No imports besides the schema, no DOM.
  */
-import { validateContent, type SiteContent } from './schema';
+import { validateContent, type SiteContent } from './schema.ts';
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -31,5 +31,6 @@ export function renderIndexHtml(html: string, raw: unknown): string {
     .replace('%CONTENT_DIR%', escape(c.meta.dir))
     .replace('<!-- %CONTENT_HEAD% -->', headTags(c));
   if (/%CONTENT_|CONTENT_HEAD/.test(out)) throw new Error('index.html: a content placeholder was not filled');
+  if (!out.includes('<title>') || !out.includes('og:title')) throw new Error('index.html: the <!-- %CONTENT_HEAD% --> placeholder is missing, so no SEO tags would be written');
   return out;
 }

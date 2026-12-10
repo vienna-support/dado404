@@ -1,10 +1,10 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { renderIndexHtml } from './src/content/seo';
-import { validateContent } from './src/content/schema';
+import { renderIndexHtml } from './src/content/seo.ts';
+import { validateContent } from './src/content/schema.ts';
 // Imported by the config, so the dev server restarts by itself when the file is saved.
-import content from './src/content/content.json';
+import content from './src/content/content.json' with { type: 'json' };
 
 /**
  * Content: validates src/content/content.json (an invalid file fails the

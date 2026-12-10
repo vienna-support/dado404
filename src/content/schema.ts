@@ -6,8 +6,13 @@
  * it) and `npm run content:check`. No imports, so Node can run it as is.
  */
 
-/** An echo: a plain string, or an object for finer control. */
-export type EchoEntry = string | { text: string; weight?: number; ember?: boolean };
+/**
+ * An echo: a plain string, or an object for finer control:
+ *   weight   whole number 1–10, default 1: how often it comes up relative to the others
+ *   enabled  default true; false keeps it in the file but never shows it
+ *   ember    default true; false never shows it in orange
+ */
+export type EchoEntry = string | { text: string; weight?: number; enabled?: boolean; ember?: boolean };
 export type NarrativePart = { text: string; highlight?: boolean };
 
 export type SiteContent = {
@@ -86,7 +91,9 @@ export function validateContent(raw: unknown): ValidationResult {
     if (rule === 'narrative') {
       if (!isObj(v)) return void errors.push(`${path}: must be { "text": "…" } or { "text": "…", "highlight": true }`);
       extraKeys(v, ['text', 'highlight'], path);
-      check(v.text, 'string', `${path}.text`);
+      // Plain fragments may be just a space (glue between two highlights); highlighted ones need words.
+      if (typeof v.text !== 'string' || !v.text.length) errors.push(`${path}.text: must be a non-empty text`);
+      else if (v.highlight && !v.text.trim()) errors.push(`${path}.text: a highlighted fragment needs text`);
       if (v.highlight !== undefined && typeof v.highlight !== 'boolean') errors.push(`${path}.highlight: must be true or false`);
       if (v.highlight && typeof v.text === 'string' && v.text !== v.text.trim()) errors.push(`${path}.text: a highlighted fragment cannot start or end with a space`);
       return;
@@ -94,10 +101,12 @@ export function validateContent(raw: unknown): ValidationResult {
     if (rule === 'echo') {
       const text = typeof v === 'string' ? v : isObj(v) ? v.text : undefined;
       if (isObj(v)) {
-        extraKeys(v, ['text', 'weight', 'ember'], path);
-        if (v.weight !== undefined && (typeof v.weight !== 'number' || !(v.weight > 0) || v.weight > 10)) errors.push(`${path}.weight: must be a number between 0 and 10`);
+        extraKeys(v, ['text', 'weight', 'enabled', 'ember'], path);
+        if (v.weight !== undefined && (typeof v.weight !== 'number' || !Number.isInteger(v.weight) || v.weight < 1 || v.weight > 10))
+          errors.push(`${path}.weight: must be a whole number from 1 to 10 (use "enabled": false to hide a phrase)`);
+        if (v.enabled !== undefined && typeof v.enabled !== 'boolean') errors.push(`${path}.enabled: must be true or false`);
         if (v.ember !== undefined && typeof v.ember !== 'boolean') errors.push(`${path}.ember: must be true or false`);
-      } else if (typeof v !== 'string') return void errors.push(`${path}: must be a text, or { "text": "…", "weight": 1, "ember": true }`);
+      } else if (typeof v !== 'string') return void errors.push(`${path}: must be a text, or { "text": "…", "weight": 1, "enabled": true, "ember": true }`);
       check(text, 'text', typeof v === 'string' ? path : `${path}.text`);
       if (typeof text === 'string' && words(text) > 5) warnings.push(`${path}: "${text}" has ${words(text)} words; echoes read best with 1–4 (longer ones may find no room and are then skipped)`);
       return;
@@ -124,13 +133,17 @@ export function validateContent(raw: unknown): ValidationResult {
   if (errors.length) return { errors, warnings };
 
   const c = raw as SiteContent;
-  // Echoes: no phrase twice.
+  // Echoes: no phrase twice (enabled or not), at least one shown.
   const seen = new Map<string, number>();
   c.echoes.forEach((e, i) => {
     const t = (typeof e === 'string' ? e : e.text).trim();
     if (seen.has(t)) errors.push(`echoes[${i}]: "${t}" is already echoes[${seen.get(t)}] (duplicate)`);
     else seen.set(t, i);
   });
+  const shown = c.echoes.filter((e) => typeof e === 'string' || e.enabled !== false);
+  if (!shown.length) errors.push('echoes: every entry is disabled; at least one must be shown');
+  const thinking = c.echoes.find((e) => typeof e !== 'string' && e.enabled === false && e.text.trim() === c.stickers.thinkingEcho);
+  if (thinking) warnings.push(`stickers.thinkingEcho: "${c.stickers.thinkingEcho}" is disabled in echoes but the thinking-man sticker still shows it (it has its own setting)`);
   if (!c.brand.homeLinkLabel.includes('{brand}') && !c.brand.homeLinkLabel.includes(c.brand.name))
     warnings.push('brand.homeLinkLabel: does not mention the brand (use {brand} to insert brand.name)');
   if (c.meta.title.length > 70) warnings.push(`meta.title: ${c.meta.title.length} characters; search engines show about 60`);
