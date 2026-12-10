@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { effects } from '../config/effects';
 import { stickerConfig as C } from '../config/experience';
+import { content } from '../content';
 import { emitPixelEvent, requestEcho, stage } from '../lib/stage';
 
 /*
@@ -13,8 +14,9 @@ import { emitPixelEvent, requestEcho, stage } from '../lib/stage';
  *                hops when tapped / Enter, leaves in a pixel dissolve
  *   manAlien     peeks in from an edge, a small surprised start, retreats into
  *                the dark; likes to turn up near dadoAlien
- *   manThinking  floats in negative space, sometimes the ambient echo
- *                «للمصداقية» surfaces near him (never as his words: no bubble)
+ *   manThinking  floats in negative space, sometimes an ambient echo
+ *                (content.json → stickers.thinkingEcho) surfaces near him
+ *                (never as his words: no bubble)
  *
  * Never over a face, the headline, the text, the brand or an echo
  * ([data-echo-avoid] + measured echoes + clearance); no overflow, no layout
@@ -26,11 +28,12 @@ type Kind = 'rocket' | 'dadoAlien' | 'manAlien' | 'manThinking';
 type Box = { l: number; t: number; r: number; b: number };
 type Active = { kind: Kind; el: HTMLElement; box: Box; side?: 'left' | 'right' | 'bottom'; leave: () => void };
 
+// Labels come from content.json → stickers.labels; the rocket is decorative (aria-hidden, no label).
 const ASSETS: Record<Kind, { src: string; label: string; flag: keyof typeof effects }> = {
   rocket: { src: 'stickers/dado-rocket-23.webp', label: '', flag: 'stickerRocket' },
-  dadoAlien: { src: 'stickers/dado-alien.webp', label: 'ملصق: دادو والفضائي', flag: 'stickerDadoAlien' },
-  manAlien: { src: 'stickers/man-alien.webp', label: 'ملصق: المتفاجئ والفضائي', flag: 'stickerManAlien' },
-  manThinking: { src: 'stickers/man-thinking.webp', label: 'ملصق: المتأمّل', flag: 'stickerManThinking' },
+  dadoAlien: { src: 'stickers/dado-alien.webp', label: content.stickers.labels.dadoAlien, flag: 'stickerDadoAlien' },
+  manAlien: { src: 'stickers/man-alien.webp', label: content.stickers.labels.manAlien, flag: 'stickerManAlien' },
+  manThinking: { src: 'stickers/man-thinking.webp', label: content.stickers.labels.manThinking, flag: 'stickerManThinking' },
 };
 const KINDS = Object.keys(ASSETS) as Kind[];
 const rand = ([a, b]: readonly [number, number]) => a + Math.random() * (b - a);
@@ -458,7 +461,7 @@ export function StickerEngine({ root, compact, reduced }: Props) {
         easing: 'ease-in-out',
       });
       // Sometimes the ambient echo surfaces nearby (an echo of the site, not his words).
-      const ask = () => requestEcho({ text: 'للمصداقية', x: (s.l + s.r) / 2, y: (s.t + s.b) / 2, radius: Math.max(w, h) * 1.6 });
+      const ask = () => requestEcho({ text: content.stickers.thinkingEcho, x: (s.l + s.r) / 2, y: (s.t + s.b) / 2, radius: Math.max(w, h) * 1.6 });
       const cancelEcho = Math.random() < C.thinkingNearEcho ? timers.after(1600, ask) : () => {};
       el.addEventListener('click', () => {
         inner.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0deg)' }], { duration: 700, easing: 'ease-in-out', composite: 'add' });

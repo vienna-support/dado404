@@ -37,7 +37,7 @@ export const stickerConfig = {
   weights: { rocket: 0.12, dadoAlien: 0.32, manAlien: 0.28, manThinking: 0.28 },
   /** Never two rocket flights within this many seconds. */
   rocketCooldown: 45,
-  /** Chance that the thinking man appears near the ambient expression للمصداقية (no bubble, no attribution). */
+  /** Chance that the thinking man appears near its ambient expression, content.json → stickers.thinkingEcho (no bubble, no attribution). */
   thinkingNearEcho: 0.35,
   /** Chance that the surprised man peeks in right after Dado and his alien (desktop: two at once). */
   pairChance: 0.35,

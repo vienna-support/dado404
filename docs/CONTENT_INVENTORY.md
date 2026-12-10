@@ -1,41 +1,56 @@
 # Dado404 (التطبيقة السوداء): Content Inventory
 
-Complete inventory of all website text in the repository at commit `3166cd7` (branch `main`). Generated 2026-12-10.
+Complete inventory of all website text, generated from `src/content/content.json` (the single source of truth) on branch `json-content`, based on commit `276cb2d`. Generated 2026-12-10.
 
-All text is reproduced exactly as it is in the source: Tunisian dialect, Arabic spelling, diacritics (shadda), punctuation (`...`, `،`, `؛`, `:`, `—`) and spacing are preserved. Nothing has been translated, corrected or rewritten. This document is analysis only; no website file was changed.
+All text is reproduced exactly as it is in the source: Tunisian dialect, Arabic spelling, diacritics (shadda), punctuation (`...`, `،`, `؛`, `:`, `—`) and spacing are preserved. Nothing has been translated, corrected or rewritten.
 
 ## Scope and method
 
-- **Scanned:** `index.html`, everything under `src/` (components, content, config, lib, hooks), `public/` (favicon, stickers), `scripts/`, `deploy/`, `art/`, `Dockerfile`, `docker-compose.yml`, `README.md`. Excluded: `node_modules/`, `dist/` (build output, a copy of the same source) and the local zip archive.
-- **Method:** a full search for every Arabic character in the repository, plus a review of every text-bearing attribute (`alt`, `aria-label`, `title`, `<meta>`) and every JSX text node. Every entry below was re-checked against its exact source line when this report was generated.
-- **No text in images or JSON:** the repository has no JSON content files and no i18n files. `public/favicon.svg` is a pixel mark without text. The four sticker images (`public/stickers/*.webp`) and the hero artwork are images, not text (the «23» on the rocket and the shirt is part of the artwork, so it is not listed as website text).
-- **No English UI text:** the page itself contains no visible Latin-script copy. The only Latin text is code identifiers, comments and documentation.
-- **Line numbers** point to where the text is defined. When a component renders it elsewhere, the rendering location is given under “Where it appears”.
+- **Single source:** since the JSON content refactor, every website text is defined in `src/content/content.json`. Line numbers below point into that file, and each entry also gives its JSON key.
+- **Verified:** a full search for Arabic characters over the whole repository (excluding `node_modules/`, `dist/`, `docs/`) finds website text only in `content.json`; the remaining matches are code comments, documentation and the Docker image label (section 13). The rendered page and `dist/index.html` were checked in a browser against the JSON.
+- **No text in images:** `public/favicon.svg` is a pixel mark without text; the sticker images and the hero artwork are images (the «23» drawn on the rocket and the shirt is artwork, not website text).
+- **No English UI text:** the page has no visible Latin-script copy.
+
+## Content changes in this version
+
+| Key | Before | Now |
+|---|---|---|
+| `meta.title` | التطبيقة السوداء — مصير جيل كامل... مجهول. | التطبيقة السوداء — ما وراء الشاشة |
+| `meta.description` | التطبيقة السوداء: تجربة رقمية تونسية بين الضوء والظلام. مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. |
+| `meta.openGraph.title` | التطبيقة السوداء | التطبيقة السوداء — ما وراء الشاشة (same as the title) |
+| `meta.openGraph.description` | مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | same as the new description |
+| `hero.support` | كشف واقع التيك توك التونسي | هذا الموقع برعاية بص طراشق و تحت حماية إدارة الطراشق شخصيا |
+| `hero.narrative` | من كبس كبس إلى بوكس بوكس إلى مع حمادي في البوكس. | من كبس كبس إلى مع حمادي في البوكس. |
+| `echoes` | 25 phrases incl. بوكس بوكس and بوكش بوكش | بوكس بوكس replaced by بوكش بوكش, the duplicate removed: 24 phrases |
+| new `og:site_name` | — | التطبيقة السوداء (from `brand.name`) |
+
+Unchanged: hero title (التطبيقة / السوداء), headline (مصير جيل كامل... مجهول.), brand, navigation, sticker labels, alt text and all other echoes.
 
 ## Where text is defined
 
-| File | Contents |
+| File | Role |
 |---|---|
-| `index.html` | SEO title, meta description, Open Graph title and description, page language `ar-TN`, direction `rtl` |
-| `src/content/copy.ts` | Brand name, hero title lines, statement, supporting line, narrative fragments, artwork alt text (object constants `project`, `artwork`) |
-| `src/content/expressions.ts` | The Digital Echoes phrase collection (array `expressionCollection`, 25 entries) |
-| `src/components/MinimalNavigation.tsx` | Brand link `aria-label`, light-toggle label and its two tooltips (inline in the component) |
-| `src/components/StickerEngine.tsx` | Three sticker `aria-label`s (constant `ASSETS`) and one hard-coded echo request (`للمصداقية`) |
-| `src/components/Hero.tsx`, `HeroArtwork.tsx`, `ShadowEchoes.tsx`, `PixelEnvironment.tsx` | Render the text above. They define no new copy. `ShadowEchoes` builds the floating phrases dynamically, and `PixelEnvironment` redraws a leaving phrase into an off-screen canvas to turn it into pixels (same text, never visible as text there) |
+| `src/content/content.json` | **All website text** (edit this) |
+| `src/content/content.schema.json` | Editor autocompletion and inline errors |
+| `src/content/schema.ts` | Types and validation (used by the app, the build and `npm run content:check`) |
+| `src/content/index.ts` | Typed access for the components; fills `{brand}`; normalises the echoes |
+| `src/content/seo.ts` + `vite.config.ts` | Write title, description and Open Graph tags into `dist/index.html` at build time |
+| `index.html` | Placeholders only (`%CONTENT_LANG%`, `%CONTENT_DIR%`, `<!-- %CONTENT_HEAD% -->`) |
+| Components (`Hero`, `MinimalNavigation`, `HeroArtwork`, `ShadowEchoes`, `StickerEngine`, `PixelEnvironment`) | Render the JSON text; define none of their own |
 
 ## Summary
 
 | Measure | Count |
 |---|---|
-| Text entries (each place a text is defined and used by the website) | **50** |
-| ↳ plus 1 assembled sentence (the narrative, joined at runtime from 7 fragments) | 51 rows in the master table |
-| Unique texts (exact, ignoring surrounding spaces; Arabic only) | **44** |
-| Unique phrases (unique texts of two or more words) | **33** |
+| Text entries (each place a text is defined and used by the website) | **47** |
+| ↳ plus 1 assembled sentence (the narrative, joined at runtime from 5 fragments) | 48 rows in the master table |
+| Unique texts (exact, ignoring surrounding spaces; Arabic only) | **42** |
+| Unique phrases (unique texts of two or more words) | **31** |
 | Unique single-word texts | 11 |
-| Unique words | **95** |
-| Total word occurrences across all entries | 150 |
-| Texts duplicated exactly (appear in more than one entry) | 6 |
-| Non-rendered mentions (comments, documentation, container label) | 11 |
+| Unique words | **107** |
+| Total word occurrences across all entries | 155 |
+| Texts duplicated exactly (appear in more than one entry) | 5 |
+| Non-rendered mentions (comments, documentation, container label) | 4 |
 
 Counting rules: a **word** is a whitespace-separated token containing Arabic letters, with surrounding punctuation (`. … ، ؛ : — « »`) removed for counting only. Spelling, diacritics and the attached letters (و، ل، ب، ال) are left exactly as written, so `الضوء` and `ضوء` would count as different words. A **phrase** is a unique text with at least two words. The standalone `.` of the narrative is counted as an entry but not as a text or word.
 
@@ -46,67 +61,64 @@ Counting rules: a **word** is a whitespace-separated token containing Arabic let
 | SEO titles, descriptions and metadata | 4 |
 | Navigation (brand link) | 1 |
 | Hidden accessibility text (aria-label, alt) | 5 |
-| Hero section (title, subtitle, description, narrative) | 11 |
+| Hero section (title, subtitle, description, narrative) | 9 |
 | Buttons and tooltips | 3 |
-| Animated / floating / disappearing text (Digital Echoes) | 26 |
+| Animated / floating / disappearing text (Digital Echoes) | 25 |
 
 ## 1. Master table: every text entry
 
 Legend for **Behaviour**: *Static* never changes after load (an entrance animation may play once). *Animated* moves, appears or disappears continuously. *Interactive* responds to the user. *Dynamic* is generated or shown at runtime.
 
-| # | Exact original text | Category | Source | Where it appears | Behaviour | Device | Visibility | Duplicated elsewhere? |
+| # | Exact original text | Category | Source (JSON key) | Where it appears | Behaviour | Device | Visibility | Duplicated elsewhere? |
 |---|---|---|---|---|---|---|---|---|
-| T01 | التطبيقة السوداء — مصير جيل كامل... مجهول. | SEO: document `<title>` | `index.html:8` | Browser tab, bookmarks, search results | Static | Both | Not on page (metadata) | Unique |
-| T02 | التطبيقة السوداء: تجربة رقمية تونسية بين الضوء والظلام. مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | SEO: meta description | `index.html:9` | Search result snippet | Static | Both | Not on page (metadata) | Unique |
-| T03 | التطبيقة السوداء | SEO: Open Graph title | `index.html:10` | Link previews (social / messaging) | Static | Both | Not on page (metadata) | Exact duplicate: `src/content/copy.ts:12`; Also contained in: `index.html:8`, `index.html:9`, `src/components/MinimalNavigation.tsx:30` |
-| T04 | مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | SEO: Open Graph description | `index.html:11` | Link previews (social / messaging) | Static | Both | Not on page (metadata) | Also contained in: `index.html:9` |
-| T05 | التطبيقة السوداء | Brand / navigation (header link text) | `src/content/copy.ts:12` | Header, top right: brand link next to the pixel mark (rendered at src/components/MinimalNavigation.tsx:33) | Animated entrance (header fades in, 1 s), then static; link (interactive) | Both | Visible | Exact duplicate: `index.html:10`; Also contained in: `index.html:8`, `index.html:9`, `src/components/MinimalNavigation.tsx:30` |
-| T06 | التطبيقة السوداء: الصفحة الرئيسية | Accessibility label (brand link aria-label) | `src/components/MinimalNavigation.tsx:30` | Read by screen readers for the header brand link; built from project.name + ": الصفحة الرئيسية" | Static; on an interactive link | Both | Hidden (screen readers only) | Unique |
-| T07 | التطبيقة | Hero title, line 1 (h1) | `src/content/copy.ts:13` | Hero title, first line, warm white (rendered at src/components/Hero.tsx:116) | Animated entrance (slides up, 0.05 s delay, 0.9 s), then static | Both | Visible | Also contained in: `index.html:8`, `index.html:9`, `index.html:10`, `src/content/copy.ts:12`, `src/components/MinimalNavigation.tsx:30` |
-| T08 | السوداء | Hero title, line 2 (h1) | `src/content/copy.ts:13` | Hero title, second line, orange (rendered at src/components/Hero.tsx:119) | Animated entrance (slides up, 0.15 s delay, 0.9 s), then static | Both | Visible | Also contained in: `index.html:8`, `index.html:9`, `index.html:10`, `src/content/copy.ts:12`, `src/components/MinimalNavigation.tsx:30` |
-| T09 | مصير جيل كامل... مجهول. | Hero subtitle / statement | `src/content/copy.ts:14` | Under the title, after the small orange line (rendered at src/components/Hero.tsx:126) | Animated entrance (fade + rise, 0.3 s delay), then static | Both | Visible | Also contained in: `index.html:8`, `index.html:9`, `index.html:11` |
-| T10 | كشف واقع التيك توك التونسي | Hero supporting line / description | `src/content/copy.ts:15` | Under the statement (rendered at src/components/Hero.tsx:131) | Animated entrance (fade + rise, 0.4 s delay), then static | Both | Visible | Also contained in: `index.html:9`, `index.html:11` |
-| T11 | «من » (with surrounding spaces) | Hero narrative fragment (plain) | `src/content/copy.ts:18` | Hero narrative line under the thin divider (rendered at src/components/Hero.tsx:136–144) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Unique |
-| T12 | كبس كبس | Hero narrative fragment (quoted, bold, `<q>`) | `src/content/copy.ts:19` | Hero narrative line under the thin divider (rendered at src/components/Hero.tsx:136–144) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Exact duplicate: `src/content/expressions.ts:19`; Also contained in: `src/content/copy.ts:17–25` |
-| T13 | « إلى » (with surrounding spaces) | Hero narrative fragment (plain) | `src/content/copy.ts:20` | Hero narrative line under the thin divider (rendered at src/components/Hero.tsx:136–144) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Exact duplicate: `src/content/copy.ts:22` |
-| T14 | بوكس بوكس | Hero narrative fragment (quoted, bold, `<q>`) | `src/content/copy.ts:21` | Hero narrative line under the thin divider (rendered at src/components/Hero.tsx:136–144) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Exact duplicate: `src/content/expressions.ts:20`; Also contained in: `src/content/copy.ts:17–25` |
-| T15 | « إلى » (with surrounding spaces) | Hero narrative fragment (plain) | `src/content/copy.ts:22` | Hero narrative line under the thin divider (rendered at src/components/Hero.tsx:136–144) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Exact duplicate: `src/content/copy.ts:20` |
-| T16 | مع حمادي في البوكس | Hero narrative fragment (quoted, bold, `<q>`) | `src/content/copy.ts:23` | Hero narrative line under the thin divider (rendered at src/components/Hero.tsx:136–144) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Exact duplicate: `src/content/expressions.ts:21`; Also contained in: `src/content/copy.ts:17–25` |
-| T17 | . | Hero narrative fragment (closing punctuation) | `src/content/copy.ts:24` | Hero narrative line under the thin divider (rendered at src/components/Hero.tsx:136–144) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Unique |
-| T18 | من كبس كبس إلى بوكس بوكس إلى مع حمادي في البوكس. | Hero narrative, full assembled sentence (dynamically joined from 7 fragments) | `src/content/copy.ts:17–25` | Hero narrative line under the thin divider (rendered at src/components/Hero.tsx:136–144) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Unique |
-| T19 | حرّك الضوء | Button label (light toggle) | `src/components/MinimalNavigation.tsx:50` | Header, top left: toggle button | Interactive (aria-pressed toggle); pulsing orange dot while on; header fades in | Desktop only (fine pointer + hover, not with reduced motion) | Visible | Unique |
-| T20 | الضوء يتبع المؤشر | Button tooltip (title, toggle ON state) | `src/components/MinimalNavigation.tsx:40` | Tooltip on hover of the light toggle while it is on | Interactive / dynamic (depends on toggle state) | Desktop only | Hidden until hover (tooltip) | Unique |
-| T21 | الضوء يمشي وحدو | Button tooltip (title, toggle OFF state) | `src/components/MinimalNavigation.tsx:40` | Tooltip on hover of the light toggle while it is off | Interactive / dynamic (depends on toggle state) | Desktop only | Hidden until hover (tooltip) | Unique |
-| T22 | صورة بالأبيض والأسود لمجموعة من الصغار والشباب التونسيين، أغلبهم يطلّوا للفوق بنظرة فيها حيرة، وطفلة مغطّسة في تليفونها؛ وأطراف الصورة تتفتّت لنقاط وبيكسلات | Image alternative text (alt of the hero artwork) | `src/content/copy.ts:8` | Hero artwork `<img alt>` (rendered at src/components/HeroArtwork.tsx:117); read by screen readers, shown if the image fails | Static | Both | Hidden (screen readers / image fallback) | Unique |
-| T23 | ملصق: دادو والفضائي | Accessibility label (sticker button) | `src/components/StickerEngine.tsx:31` | Sticker button aria-label, read by screen readers while that sticker is on screen (Dado + alien sticker) | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each); not shown with reduced motion | Both | Hidden (screen readers only) | Unique |
-| T24 | ملصق: المتفاجئ والفضائي | Accessibility label (sticker button) | `src/components/StickerEngine.tsx:32` | Sticker button aria-label, read by screen readers while that sticker is on screen (surprised man + alien sticker) | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each); not shown with reduced motion | Both | Hidden (screen readers only) | Unique |
-| T25 | ملصق: المتأمّل | Accessibility label (sticker button) | `src/components/StickerEngine.tsx:33` | Sticker button aria-label, read by screen readers while that sticker is on screen (thinking man sticker) | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each); not shown with reduced motion | Both | Hidden (screen readers only) | Unique |
-| T26 | كبس كبس | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:19` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/content/copy.ts:19`; Also contained in: `src/content/copy.ts:17–25` |
-| T27 | بوكس بوكس | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:20` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/content/copy.ts:21`; Also contained in: `src/content/copy.ts:17–25` |
-| T28 | مع حمادي في البوكس | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:21` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/content/copy.ts:23`; Also contained in: `src/content/copy.ts:17–25` |
-| T29 | تونس ما تخسرش | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:22` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T30 | قطعتلي رزقي | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:23` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T31 | داعمين يفرحوا بيا | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:24` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T32 | يشطب | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:25` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T33 | لا يجوز | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:26` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T34 | لا للرذيلة | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:27` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T35 | بيسو وقلوب | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:28` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T36 | بص طراشق | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:29` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T37 | للمصداقية | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:30` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/components/StickerEngine.tsx:461` |
-| T38 | كبارة | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:31` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T39 | ولد الدرباكة | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:32` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T40 | بعرورة | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:33` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T41 | صاحب الدراجة | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:34` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T42 | ولد سيدي بوسعيد | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:35` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T43 | فجعة | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:36` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T44 | دبابة ماقون | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:37` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T45 | زبط | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:38` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T46 | عم رزوقة | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:39` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T47 | سمير الحاج | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:40` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T48 | لوكا الحاجة | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:41` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T49 | باباكرارزي | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:42` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T50 | بوكش بوكش | Digital Echo phrase (expressionCollection array) | `src/content/expressions.ts:43` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
-| T51 | للمصداقية | Digital Echo request (hard-coded constant) | `src/components/StickerEngine.tsx:461` | Requested as a floating echo near the thinking-man sticker (chance 0.35 per appearance), no bubble | Dynamic / animated (same echo animation), triggered by the sticker | Both | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/content/expressions.ts:30` |
+| T01 | التطبيقة السوداء — ما وراء الشاشة | SEO: document `<title>` | `src/content/content.json:6`<br>`meta.title` | Browser tab, bookmarks, search results (written into dist/index.html at build time) | Static (generated at build) | Both | Not on page (metadata) | Exact duplicate: `src/content/content.json:9` |
+| T02 | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | SEO: meta description | `src/content/content.json:7`<br>`meta.description` | Search result snippet (written into dist/index.html at build time) | Static (generated at build) | Both | Not on page (metadata) | Exact duplicate: `src/content/content.json:10` |
+| T03 | التطبيقة السوداء — ما وراء الشاشة | SEO: Open Graph title | `src/content/content.json:9`<br>`meta.openGraph.title` | Link previews (social / messaging) | Static (generated at build) | Both | Not on page (metadata) | Exact duplicate: `src/content/content.json:6` |
+| T04 | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | SEO: Open Graph description | `src/content/content.json:10`<br>`meta.openGraph.description` | Link previews (social / messaging) | Static (generated at build) | Both | Not on page (metadata) | Exact duplicate: `src/content/content.json:7` |
+| T05 | التطبيقة السوداء | Brand / navigation (header link text); also og:site_name | `src/content/content.json:16`<br>`brand.name` | Header, top right: brand link next to the pixel mark (src/components/MinimalNavigation.tsx); og:site_name in dist/index.html | Animated entrance (header fades in, 1 s), then static; link (interactive) | Both | Visible | Also contained in: `src/content/content.json:6`, `src/content/content.json:7`, `src/content/content.json:9`, `src/content/content.json:10`, `src/content/content.json:17` |
+| T06 | التطبيقة السوداء: الصفحة الرئيسية | Accessibility label (brand link aria-label), template "{brand}: الصفحة الرئيسية" | `src/content/content.json:17`<br>`brand.homeLinkLabel` | Read by screen readers for the header brand link; {brand} is filled with brand.name | Static; on an interactive link | Both | Hidden (screen readers only) | Unique |
+| T07 | التطبيقة | Hero title, line 1 (h1) | `src/content/content.json:20`<br>`hero.titleLines[0]` | Hero title, line 1, warm white (src/components/Hero.tsx) | Animated entrance (slides up, 0.05 s delay, 0.9 s), then static | Both | Visible | Also contained in: `src/content/content.json:6`, `src/content/content.json:7`, `src/content/content.json:9`, `src/content/content.json:10`, `src/content/content.json:16`, `src/content/content.json:17` |
+| T08 | السوداء | Hero title, line 2 (h1) | `src/content/content.json:20`<br>`hero.titleLines[1]` | Hero title, line 2, orange (src/components/Hero.tsx) | Animated entrance (slides up, 0.15 s delay, 0.9 s), then static | Both | Visible | Also contained in: `src/content/content.json:6`, `src/content/content.json:7`, `src/content/content.json:9`, `src/content/content.json:10`, `src/content/content.json:16`, `src/content/content.json:17` |
+| T09 | مصير جيل كامل... مجهول. | Hero subtitle / statement | `src/content/content.json:21`<br>`hero.headline` | Under the title, after the small orange line | Animated entrance (fade + rise, 0.3 s delay), then static | Both | Visible | Unique |
+| T10 | هذا الموقع برعاية بص طراشق و تحت حماية إدارة الطراشق شخصيا | Hero supporting line / description | `src/content/content.json:22`<br>`hero.support` | Under the statement; wraps over two lines on narrow screens | Animated entrance (fade + rise, 0.4 s delay), then static | Both | Visible | Unique |
+| T11 | «من » (with surrounding spaces) | Hero narrative fragment (plain) | `src/content/content.json:24`<br>`hero.narrative[0]` | Hero narrative line under the thin divider (src/components/Hero.tsx) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Unique |
+| T12 | كبس كبس | Hero narrative fragment (highlighted: bold, `<q>`) | `src/content/content.json:25`<br>`hero.narrative[1]` | Hero narrative line under the thin divider (src/components/Hero.tsx) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Exact duplicate: `src/content/content.json:48`; Also contained in: `src/content/content.json:24–28` |
+| T13 | « إلى » (with surrounding spaces) | Hero narrative fragment (plain) | `src/content/content.json:26`<br>`hero.narrative[2]` | Hero narrative line under the thin divider (src/components/Hero.tsx) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Unique |
+| T14 | مع حمادي في البوكس | Hero narrative fragment (highlighted: bold, `<q>`) | `src/content/content.json:27`<br>`hero.narrative[3]` | Hero narrative line under the thin divider (src/components/Hero.tsx) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Exact duplicate: `src/content/content.json:50`; Also contained in: `src/content/content.json:24–28` |
+| T15 | . | Hero narrative fragment (plain) | `src/content/content.json:28`<br>`hero.narrative[4]` | Hero narrative line under the thin divider (src/components/Hero.tsx) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Unique |
+| T16 | من كبس كبس إلى مع حمادي في البوكس. | Hero narrative, full assembled sentence (joined at runtime from the fragments) | `src/content/content.json:24–28`<br>`hero.narrative` | Hero narrative line under the thin divider (src/components/Hero.tsx) | Animated entrance (fade + rise, 0.5 s delay), then static | Both | Visible | Unique |
+| T17 | صورة بالأبيض والأسود لمجموعة من الصغار والشباب التونسيين، أغلبهم يطلّوا للفوق بنظرة فيها حيرة، وطفلة مغطّسة في تليفونها؛ وأطراف الصورة تتفتّت لنقاط وبيكسلات | Image alternative text (alt of the hero artwork) | `src/content/content.json:30`<br>`hero.artworkAlt` | Hero artwork `<img alt>` (src/components/HeroArtwork.tsx); read by screen readers, shown if the image fails | Static | Both | Hidden (screen readers / image fallback) | Unique |
+| T18 | حرّك الضوء | Button label (light toggle) | `src/content/content.json:34`<br>`navigation.lightToggle.label` | Header, top left: toggle button | Interactive (aria-pressed toggle); pulsing orange dot while on; header fades in | Desktop only (fine pointer + hover, not with reduced motion) | Visible | Unique |
+| T19 | الضوء يتبع المؤشر | Button tooltip (title, toggle ON state) | `src/content/content.json:35`<br>`navigation.lightToggle.tooltipOn` | Tooltip on hover of the light toggle while it is on | Interactive / dynamic (depends on toggle state) | Desktop only | Hidden until hover (tooltip) | Unique |
+| T20 | الضوء يمشي وحدو | Button tooltip (title, toggle OFF state) | `src/content/content.json:36`<br>`navigation.lightToggle.tooltipOff` | Tooltip on hover of the light toggle while it is off | Interactive / dynamic (depends on toggle state) | Desktop only | Hidden until hover (tooltip) | Unique |
+| T21 | ملصق: دادو والفضائي | Accessibility label (sticker button) | `src/content/content.json:41`<br>`stickers.labels.dadoAlien` | Sticker button aria-label, read by screen readers while that sticker is on screen (Dado + alien sticker) | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each); not shown with reduced motion | Both | Hidden (screen readers only) | Unique |
+| T22 | ملصق: المتفاجئ والفضائي | Accessibility label (sticker button) | `src/content/content.json:42`<br>`stickers.labels.manAlien` | Sticker button aria-label, read by screen readers while that sticker is on screen (surprised man + alien sticker) | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each); not shown with reduced motion | Both | Hidden (screen readers only) | Unique |
+| T23 | ملصق: المتأمّل | Accessibility label (sticker button) | `src/content/content.json:43`<br>`stickers.labels.manThinking` | Sticker button aria-label, read by screen readers while that sticker is on screen (thinking man sticker) | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each); not shown with reduced motion | Both | Hidden (screen readers only) | Unique |
+| T24 | للمصداقية | Sticker-triggered Digital Echo | `src/content/content.json:45`<br>`stickers.thinkingEcho` | Requested as a floating echo near the thinking-man sticker (chance 0.35 per appearance), no bubble | Dynamic / animated (same echo animation), triggered by the sticker | Both | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/content/content.json:59` |
+| T25 | كبس كبس | Digital Echo phrase (echoes list) | `src/content/content.json:48`<br>`echoes[0]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/content/content.json:25`; Also contained in: `src/content/content.json:24–28` |
+| T26 | بوكش بوكش | Digital Echo phrase (echoes list) | `src/content/content.json:49`<br>`echoes[1]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T27 | مع حمادي في البوكس | Digital Echo phrase (echoes list) | `src/content/content.json:50`<br>`echoes[2]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/content/content.json:27`; Also contained in: `src/content/content.json:24–28` |
+| T28 | تونس ما تخسرش | Digital Echo phrase (echoes list) | `src/content/content.json:51`<br>`echoes[3]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T29 | قطعتلي رزقي | Digital Echo phrase (echoes list) | `src/content/content.json:52`<br>`echoes[4]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T30 | داعمين يفرحوا بيا | Digital Echo phrase (echoes list) | `src/content/content.json:53`<br>`echoes[5]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T31 | يشطب | Digital Echo phrase (echoes list) | `src/content/content.json:54`<br>`echoes[6]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T32 | لا يجوز | Digital Echo phrase (echoes list) | `src/content/content.json:55`<br>`echoes[7]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T33 | لا للرذيلة | Digital Echo phrase (echoes list) | `src/content/content.json:56`<br>`echoes[8]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T34 | بيسو وقلوب | Digital Echo phrase (echoes list) | `src/content/content.json:57`<br>`echoes[9]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T35 | بص طراشق | Digital Echo phrase (echoes list) | `src/content/content.json:58`<br>`echoes[10]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Also contained in: `src/content/content.json:22` |
+| T36 | للمصداقية | Digital Echo phrase (echoes list) | `src/content/content.json:59`<br>`echoes[11]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Exact duplicate: `src/content/content.json:45` |
+| T37 | كبارة | Digital Echo phrase (echoes list) | `src/content/content.json:60`<br>`echoes[12]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T38 | ولد الدرباكة | Digital Echo phrase (echoes list) | `src/content/content.json:61`<br>`echoes[13]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T39 | بعرورة | Digital Echo phrase (echoes list) | `src/content/content.json:62`<br>`echoes[14]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T40 | صاحب الدراجة | Digital Echo phrase (echoes list) | `src/content/content.json:63`<br>`echoes[15]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T41 | ولد سيدي بوسعيد | Digital Echo phrase (echoes list) | `src/content/content.json:64`<br>`echoes[16]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T42 | فجعة | Digital Echo phrase (echoes list) | `src/content/content.json:65`<br>`echoes[17]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T43 | دبابة ماقون | Digital Echo phrase (echoes list) | `src/content/content.json:66`<br>`echoes[18]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T44 | زبط | Digital Echo phrase (echoes list) | `src/content/content.json:67`<br>`echoes[19]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T45 | عم رزوقة | Digital Echo phrase (echoes list) | `src/content/content.json:68`<br>`echoes[20]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T46 | سمير الحاج | Digital Echo phrase (echoes list) | `src/content/content.json:69`<br>`echoes[21]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T47 | لوكا الحاجة | Digital Echo phrase (echoes list) | `src/content/content.json:70`<br>`echoes[22]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
+| T48 | باباكرارزي | Digital Echo phrase (echoes list) | `src/content/content.json:71`<br>`echoes[23]` | Digital Echoes: floating phrase in the composition zones around the portrait and text (desktop: above the group, gutter, left edge, dark centre, above the title, below the text, floor; mobile: transition band, portrait edges, below the narrative) | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels; rotates through the collection every 3–6 s per slot; may be faint (large grey), medium (grey/white), ember (orange, desktop only) or deep (hidden until the light reveals it) | Both (desktop shows more at once; orange variant desktop only) | Visible when shown; aria-hidden (decorative) | Unique |
 
 ## 2. Hero section text
 
@@ -114,45 +126,43 @@ The single screen is the hero. Order on mobile: brand → portrait → title →
 
 | # | Exact text | Source | Behaviour |
 |---|---|---|---|
-| T05 | التطبيقة السوداء | `src/content/copy.ts:12` | Animated entrance (header fades in, 1 s), then static |
-| T07 | التطبيقة | `src/content/copy.ts:13` | Animated entrance (slides up, 0.05 s delay, 0.9 s), then static |
-| T08 | السوداء | `src/content/copy.ts:13` | Animated entrance (slides up, 0.15 s delay, 0.9 s), then static |
-| T09 | مصير جيل كامل... مجهول. | `src/content/copy.ts:14` | Animated entrance (fade + rise, 0.3 s delay), then static |
-| T10 | كشف واقع التيك توك التونسي | `src/content/copy.ts:15` | Animated entrance (fade + rise, 0.4 s delay), then static |
-| T11 | «من » (with surrounding spaces) | `src/content/copy.ts:18` | Animated entrance (fade + rise, 0.5 s delay), then static |
-| T12 | كبس كبس | `src/content/copy.ts:19` | Animated entrance (fade + rise, 0.5 s delay), then static |
-| T13 | « إلى » (with surrounding spaces) | `src/content/copy.ts:20` | Animated entrance (fade + rise, 0.5 s delay), then static |
-| T14 | بوكس بوكس | `src/content/copy.ts:21` | Animated entrance (fade + rise, 0.5 s delay), then static |
-| T15 | « إلى » (with surrounding spaces) | `src/content/copy.ts:22` | Animated entrance (fade + rise, 0.5 s delay), then static |
-| T16 | مع حمادي في البوكس | `src/content/copy.ts:23` | Animated entrance (fade + rise, 0.5 s delay), then static |
-| T17 | . | `src/content/copy.ts:24` | Animated entrance (fade + rise, 0.5 s delay), then static |
-| T18 | من كبس كبس إلى بوكس بوكس إلى مع حمادي في البوكس. | `src/content/copy.ts:17–25` | Animated entrance (fade + rise, 0.5 s delay), then static |
+| T05 | التطبيقة السوداء | `src/content/content.json:16` | Animated entrance (header fades in, 1 s), then static |
+| T07 | التطبيقة | `src/content/content.json:20` | Animated entrance (slides up, 0.05 s delay, 0.9 s), then static |
+| T08 | السوداء | `src/content/content.json:20` | Animated entrance (slides up, 0.15 s delay, 0.9 s), then static |
+| T09 | مصير جيل كامل... مجهول. | `src/content/content.json:21` | Animated entrance (fade + rise, 0.3 s delay), then static |
+| T10 | هذا الموقع برعاية بص طراشق و تحت حماية إدارة الطراشق شخصيا | `src/content/content.json:22` | Animated entrance (fade + rise, 0.4 s delay), then static |
+| T11 | «من » (with surrounding spaces) | `src/content/content.json:24` | Animated entrance (fade + rise, 0.5 s delay), then static |
+| T12 | كبس كبس | `src/content/content.json:25` | Animated entrance (fade + rise, 0.5 s delay), then static |
+| T13 | « إلى » (with surrounding spaces) | `src/content/content.json:26` | Animated entrance (fade + rise, 0.5 s delay), then static |
+| T14 | مع حمادي في البوكس | `src/content/content.json:27` | Animated entrance (fade + rise, 0.5 s delay), then static |
+| T15 | . | `src/content/content.json:28` | Animated entrance (fade + rise, 0.5 s delay), then static |
+| T16 | من كبس كبس إلى مع حمادي في البوكس. | `src/content/content.json:24–28` | Animated entrance (fade + rise, 0.5 s delay), then static |
 
 ## 3. Titles, subtitles and descriptions
 
 | # | Exact text | Source | Behaviour |
 |---|---|---|---|
-| T01 | التطبيقة السوداء — مصير جيل كامل... مجهول. | `index.html:8` | Static |
-| T02 | التطبيقة السوداء: تجربة رقمية تونسية بين الضوء والظلام. مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | `index.html:9` | Static |
-| T03 | التطبيقة السوداء | `index.html:10` | Static |
-| T04 | مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | `index.html:11` | Static |
-| T07 | التطبيقة | `src/content/copy.ts:13` | Animated entrance (slides up, 0.05 s delay, 0.9 s), then static |
-| T08 | السوداء | `src/content/copy.ts:13` | Animated entrance (slides up, 0.15 s delay, 0.9 s), then static |
-| T09 | مصير جيل كامل... مجهول. | `src/content/copy.ts:14` | Animated entrance (fade + rise, 0.3 s delay), then static |
-| T10 | كشف واقع التيك توك التونسي | `src/content/copy.ts:15` | Animated entrance (fade + rise, 0.4 s delay), then static |
+| T01 | التطبيقة السوداء — ما وراء الشاشة | `src/content/content.json:6` | Static (generated at build) |
+| T02 | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | `src/content/content.json:7` | Static (generated at build) |
+| T03 | التطبيقة السوداء — ما وراء الشاشة | `src/content/content.json:9` | Static (generated at build) |
+| T04 | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | `src/content/content.json:10` | Static (generated at build) |
+| T07 | التطبيقة | `src/content/content.json:20` | Animated entrance (slides up, 0.05 s delay, 0.9 s), then static |
+| T08 | السوداء | `src/content/content.json:20` | Animated entrance (slides up, 0.15 s delay, 0.9 s), then static |
+| T09 | مصير جيل كامل... مجهول. | `src/content/content.json:21` | Animated entrance (fade + rise, 0.3 s delay), then static |
+| T10 | هذا الموقع برعاية بص طراشق و تحت حماية إدارة الطراشق شخصيا | `src/content/content.json:22` | Animated entrance (fade + rise, 0.4 s delay), then static |
 
 ## 4. Buttons, labels and navigation text
 
 | # | Exact text | Source | Behaviour |
 |---|---|---|---|
-| T05 | التطبيقة السوداء | `src/content/copy.ts:12` | Animated entrance (header fades in, 1 s), then static |
-| T06 | التطبيقة السوداء: الصفحة الرئيسية | `src/components/MinimalNavigation.tsx:30` | Static |
-| T19 | حرّك الضوء | `src/components/MinimalNavigation.tsx:50` | Interactive (aria-pressed toggle) |
-| T20 | الضوء يتبع المؤشر | `src/components/MinimalNavigation.tsx:40` | Interactive / dynamic (depends on toggle state) |
-| T21 | الضوء يمشي وحدو | `src/components/MinimalNavigation.tsx:40` | Interactive / dynamic (depends on toggle state) |
-| T23 | ملصق: دادو والفضائي | `src/components/StickerEngine.tsx:31` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
-| T24 | ملصق: المتفاجئ والفضائي | `src/components/StickerEngine.tsx:32` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
-| T25 | ملصق: المتأمّل | `src/components/StickerEngine.tsx:33` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
+| T05 | التطبيقة السوداء | `src/content/content.json:16` | Animated entrance (header fades in, 1 s), then static |
+| T06 | التطبيقة السوداء: الصفحة الرئيسية | `src/content/content.json:17` | Static |
+| T18 | حرّك الضوء | `src/content/content.json:34` | Interactive (aria-pressed toggle) |
+| T19 | الضوء يتبع المؤشر | `src/content/content.json:35` | Interactive / dynamic (depends on toggle state) |
+| T20 | الضوء يمشي وحدو | `src/content/content.json:36` | Interactive / dynamic (depends on toggle state) |
+| T21 | ملصق: دادو والفضائي | `src/content/content.json:41` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
+| T22 | ملصق: المتفاجئ والفضائي | `src/content/content.json:42` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
+| T23 | ملصق: المتأمّل | `src/content/content.json:43` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
 
 ## 5. Animated, rotating, floating and disappearing text
 
@@ -160,32 +170,31 @@ The Digital Echoes. Each phrase appears in a free composition zone, holds, then 
 
 | # | Exact text | Source | Behaviour |
 |---|---|---|---|
-| T26 | كبس كبس | `src/content/expressions.ts:19` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T27 | بوكس بوكس | `src/content/expressions.ts:20` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T28 | مع حمادي في البوكس | `src/content/expressions.ts:21` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T29 | تونس ما تخسرش | `src/content/expressions.ts:22` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T30 | قطعتلي رزقي | `src/content/expressions.ts:23` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T31 | داعمين يفرحوا بيا | `src/content/expressions.ts:24` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T32 | يشطب | `src/content/expressions.ts:25` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T33 | لا يجوز | `src/content/expressions.ts:26` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T34 | لا للرذيلة | `src/content/expressions.ts:27` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T35 | بيسو وقلوب | `src/content/expressions.ts:28` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T36 | بص طراشق | `src/content/expressions.ts:29` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T37 | للمصداقية | `src/content/expressions.ts:30` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T38 | كبارة | `src/content/expressions.ts:31` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T39 | ولد الدرباكة | `src/content/expressions.ts:32` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T40 | بعرورة | `src/content/expressions.ts:33` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T41 | صاحب الدراجة | `src/content/expressions.ts:34` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T42 | ولد سيدي بوسعيد | `src/content/expressions.ts:35` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T43 | فجعة | `src/content/expressions.ts:36` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T44 | دبابة ماقون | `src/content/expressions.ts:37` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T45 | زبط | `src/content/expressions.ts:38` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T46 | عم رزوقة | `src/content/expressions.ts:39` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T47 | سمير الحاج | `src/content/expressions.ts:40` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T48 | لوكا الحاجة | `src/content/expressions.ts:41` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T49 | باباكرارزي | `src/content/expressions.ts:42` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T50 | بوكش بوكش | `src/content/expressions.ts:43` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
-| T51 | للمصداقية | `src/components/StickerEngine.tsx:461` | Dynamic / animated (same echo animation), triggered by the sticker |
+| T24 | للمصداقية | `src/content/content.json:45` | Dynamic / animated (same echo animation), triggered by the sticker |
+| T25 | كبس كبس | `src/content/content.json:48` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T26 | بوكش بوكش | `src/content/content.json:49` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T27 | مع حمادي في البوكس | `src/content/content.json:50` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T28 | تونس ما تخسرش | `src/content/content.json:51` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T29 | قطعتلي رزقي | `src/content/content.json:52` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T30 | داعمين يفرحوا بيا | `src/content/content.json:53` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T31 | يشطب | `src/content/content.json:54` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T32 | لا يجوز | `src/content/content.json:55` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T33 | لا للرذيلة | `src/content/content.json:56` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T34 | بيسو وقلوب | `src/content/content.json:57` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T35 | بص طراشق | `src/content/content.json:58` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T36 | للمصداقية | `src/content/content.json:59` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T37 | كبارة | `src/content/content.json:60` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T38 | ولد الدرباكة | `src/content/content.json:61` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T39 | بعرورة | `src/content/content.json:62` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T40 | صاحب الدراجة | `src/content/content.json:63` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T41 | ولد سيدي بوسعيد | `src/content/content.json:64` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T42 | فجعة | `src/content/content.json:65` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T43 | دبابة ماقون | `src/content/content.json:66` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T44 | زبط | `src/content/content.json:67` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T45 | عم رزوقة | `src/content/content.json:68` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T46 | سمير الحاج | `src/content/content.json:69` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T47 | لوكا الحاجة | `src/content/content.json:70` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
+| T48 | باباكرارزي | `src/content/content.json:71` | Animated: emerges from blur, holds 4–15 s, sinks into shadow or dissolves into pixels |
 
 ## 6. Hidden text and dynamically generated content
 
@@ -193,201 +202,214 @@ Also dynamic, but not repeated in this table: every Digital Echo (section 5) is 
 
 | # | Exact text | Source | Behaviour |
 |---|---|---|---|
-| T01 | التطبيقة السوداء — مصير جيل كامل... مجهول. | `index.html:8` | Static |
-| T02 | التطبيقة السوداء: تجربة رقمية تونسية بين الضوء والظلام. مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | `index.html:9` | Static |
-| T03 | التطبيقة السوداء | `index.html:10` | Static |
-| T04 | مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | `index.html:11` | Static |
-| T06 | التطبيقة السوداء: الصفحة الرئيسية | `src/components/MinimalNavigation.tsx:30` | Static |
-| T18 | من كبس كبس إلى بوكس بوكس إلى مع حمادي في البوكس. | `src/content/copy.ts:17–25` | Animated entrance (fade + rise, 0.5 s delay), then static |
-| T20 | الضوء يتبع المؤشر | `src/components/MinimalNavigation.tsx:40` | Interactive / dynamic (depends on toggle state) |
-| T21 | الضوء يمشي وحدو | `src/components/MinimalNavigation.tsx:40` | Interactive / dynamic (depends on toggle state) |
-| T22 | صورة بالأبيض والأسود لمجموعة من الصغار والشباب التونسيين، أغلبهم يطلّوا للفوق بنظرة فيها حيرة، وطفلة مغطّسة في تليفونها؛ وأطراف الصورة تتفتّت لنقاط وبيكسلات | `src/content/copy.ts:8` | Static |
-| T23 | ملصق: دادو والفضائي | `src/components/StickerEngine.tsx:31` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
-| T24 | ملصق: المتفاجئ والفضائي | `src/components/StickerEngine.tsx:32` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
-| T25 | ملصق: المتأمّل | `src/components/StickerEngine.tsx:33` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
-| T51 | للمصداقية | `src/components/StickerEngine.tsx:461` | Dynamic / animated (same echo animation), triggered by the sticker |
+| T01 | التطبيقة السوداء — ما وراء الشاشة | `src/content/content.json:6` | Static (generated at build) |
+| T02 | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | `src/content/content.json:7` | Static (generated at build) |
+| T03 | التطبيقة السوداء — ما وراء الشاشة | `src/content/content.json:9` | Static (generated at build) |
+| T04 | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | `src/content/content.json:10` | Static (generated at build) |
+| T06 | التطبيقة السوداء: الصفحة الرئيسية | `src/content/content.json:17` | Static |
+| T16 | من كبس كبس إلى مع حمادي في البوكس. | `src/content/content.json:24–28` | Animated entrance (fade + rise, 0.5 s delay), then static |
+| T17 | صورة بالأبيض والأسود لمجموعة من الصغار والشباب التونسيين، أغلبهم يطلّوا للفوق بنظرة فيها حيرة، وطفلة مغطّسة في تليفونها؛ وأطراف الصورة تتفتّت لنقاط وبيكسلات | `src/content/content.json:30` | Static |
+| T19 | الضوء يتبع المؤشر | `src/content/content.json:35` | Interactive / dynamic (depends on toggle state) |
+| T20 | الضوء يمشي وحدو | `src/content/content.json:36` | Interactive / dynamic (depends on toggle state) |
+| T21 | ملصق: دادو والفضائي | `src/content/content.json:41` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
+| T22 | ملصق: المتفاجئ والفضائي | `src/content/content.json:42` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
+| T23 | ملصق: المتأمّل | `src/content/content.json:43` | Dynamic + interactive: the button exists only while the sticker is shown (every 8–20 s, 3–6 s each) |
+| T24 | للمصداقية | `src/content/content.json:45` | Dynamic / animated (same echo animation), triggered by the sticker |
 
 ## 7. Desktop- and mobile-specific text
 
 | Text / group | Desktop | Mobile | Source |
 |---|---|---|---|
-| حرّك الضوء (button) and its tooltips الضوء يتبع المؤشر / الضوء يمشي وحدو | Shown on devices with a mouse (fine pointer + hover), not with reduced motion | Not shown | `src/components/MinimalNavigation.tsx:40,50`; condition in `src/components/Hero.tsx:102` |
-| Digital Echoes (25 phrases + للمصداقية) | About 8–12 at once: faint ×4, medium ×4, orange ×1, deep ×3 | About 3–4 at once: faint ×1 (0 under 380 px wide), medium ×2, deep ×1; never orange | `src/config/experience.ts` (slots), `src/components/ShadowEchoes.tsx` |
-| Sticker aria-labels | Up to 2 stickers at once | 1 sticker at a time | `src/components/StickerEngine.tsx:31–33` |
-| All other texts (brand, title, statement, supporting line, narrative, alt, SEO) | Same text | Same text (different layout and size only) | `src/content/copy.ts`, `index.html` |
+| `navigation.lightToggle` (button label and both tooltips) | Shown on devices with a mouse (fine pointer + hover), not with reduced motion | Not shown | `src/content/content.json` → `navigation`; condition in `src/components/Hero.tsx` |
+| Digital Echoes (24 phrases + `stickers.thinkingEcho`) | About 8–12 at once: faint ×4, medium ×4, orange ×1, deep ×3 | About 3–4 at once: faint ×1 (0 under 380 px wide), medium ×2, deep ×1; never orange | `content.json` → `echoes`; slots in `src/config/experience.ts` |
+| `stickers.labels` | Up to 2 stickers at once | 1 sticker at a time | `content.json` → `stickers` |
+| All other texts (brand, title, statement, supporting line, narrative, alt, SEO) | Same text | Same text (different layout and size; the supporting line wraps over two lines on narrow screens) | `content.json` |
 
 ## 8. SEO titles, descriptions and metadata
 
+All generated into `dist/index.html` at build time from `content.json` (`vite.config.ts` + `src/content/seo.ts`); `index.html` in the repository holds placeholders only.
+
 | # | Element | Exact text | Source |
 |---|---|---|---|
-| T01 | document `<title>` | التطبيقة السوداء — مصير جيل كامل... مجهول. | `index.html:8` |
-| T02 | meta description | التطبيقة السوداء: تجربة رقمية تونسية بين الضوء والظلام. مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | `index.html:9` |
-| T03 | Open Graph title | التطبيقة السوداء | `index.html:10` |
-| T04 | Open Graph description | مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | `index.html:11` |
-| — | `<html lang>` / `dir` | `ar-TN` / `rtl` | `index.html:2` |
-| — | `og:locale` | `ar_TN` | `index.html:13` |
-| — | `og:type` | `website` | `index.html:12` |
+| T01 | document `<title>` | التطبيقة السوداء — ما وراء الشاشة | `src/content/content.json:6` (`meta.title`) |
+| T02 | meta description | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | `src/content/content.json:7` (`meta.description`) |
+| T03 | Open Graph title | التطبيقة السوداء — ما وراء الشاشة | `src/content/content.json:9` (`meta.openGraph.title`) |
+| T04 | Open Graph description | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | `src/content/content.json:10` (`meta.openGraph.description`) |
+| — | `og:site_name` | التطبيقة السوداء | `brand.name` |
+| — | `<html lang>` / `dir` | `ar-TN` / `rtl` | `meta.lang`, `meta.dir` |
+| — | `og:locale` | `ar_TN` | `meta.openGraph.locale` |
+| — | `og:type` | `website` | `meta.openGraph.type` |
 
 There is no `og:image`, no Twitter card, no `robots.txt`, no sitemap and no web manifest in the repository.
 
-## 9. Text by storage type (arrays, constants, JSON, components)
+## 9. Text by storage type
 
-| Storage | Location | Entries |
+Every website text is in one JSON file. No TypeScript constant, array, component or HTML file holds website text any more.
+
+| JSON section | Type | Entries |
 |---|---|---|
-| Array | `expressionCollection` in `src/content/expressions.ts:18–44` | 25 echo phrases (T-rows with category “Digital Echo phrase”) |
-| Array (tuple) | `project.titleLines` in `src/content/copy.ts:13` | التطبيقة · السوداء |
-| Array of objects | `project.narrative` in `src/content/copy.ts:17–25` | 7 fragments (3 quoted) |
-| Object constant | `project` in `src/content/copy.ts:11–26` | name, headline, support |
-| Object constant | `artwork.label` in `src/content/copy.ts:6–9` | alt text |
-| Object constant | `ASSETS` in `src/components/StickerEngine.tsx:29–34` | 3 sticker labels (the rocket has none: it is decorative, `aria-hidden`) |
-| Inline in a component | `src/components/MinimalNavigation.tsx:30,40,50` | brand aria-label suffix, 2 tooltips, button label |
-| Inline in a component | `src/components/StickerEngine.tsx:461` | للمصداقية (echo request) |
-| HTML | `index.html:8–11` | title, description, og:title, og:description |
-| JSON | none | — |
+| `meta` | object | title, description, Open Graph title / description (+ technical: lang, dir, type, locale) |
+| `brand` | object | name, homeLinkLabel (template with `{brand}`) |
+| `hero.titleLines` | array of texts | التطبيقة · السوداء |
+| `hero.headline`, `hero.support`, `hero.artworkAlt` | texts | statement, supporting line, image alt |
+| `hero.narrative` | array of objects `{ text, highlight? }` | 5 fragments (2 highlighted) |
+| `navigation.lightToggle` | object | label, tooltipOn, tooltipOff |
+| `stickers.labels`, `stickers.thinkingEcho` | object, text | 3 labels (the rocket is decorative and has none), 1 echo |
+| `echoes` | array of texts or `{ text, weight?, ember? }` | 24 phrases |
 
 ## 10. All Arabic and Tunisian dialect words
 
-95 unique words, each exactly as written, with how many times it occurs across all 50 entries (the assembled narrative sentence is not counted twice) and the entries it appears in. Words are listed in order of first appearance on the page and in the metadata.
+107 unique words, each exactly as written, with how many times it occurs across all 47 entries (the assembled narrative sentence is not counted twice) and the entries it appears in. Words are listed in order of first appearance on the page and in the metadata.
 
 | # | Word | Occurrences | Entries |
 |---|---|---|---|
-| 1 | التطبيقة | 6 | T01, T02, T03, T05, T06, T07 |
-| 2 | السوداء | 6 | T01, T02, T03, T05, T06, T08 |
-| 3 | مصير | 4 | T01, T02, T04, T09 |
-| 4 | جيل | 4 | T01, T02, T04, T09 |
-| 5 | كامل | 4 | T01, T02, T04, T09 |
-| 6 | مجهول | 4 | T01, T02, T04, T09 |
-| 7 | تجربة | 1 | T02 |
-| 8 | رقمية | 1 | T02 |
-| 9 | تونسية | 1 | T02 |
-| 10 | بين | 1 | T02 |
-| 11 | الضوء | 4 | T02, T19, T20, T21 |
-| 12 | والظلام | 1 | T02 |
-| 13 | كشف | 3 | T02, T04, T10 |
-| 14 | واقع | 3 | T02, T04, T10 |
-| 15 | التيك | 3 | T02, T04, T10 |
-| 16 | توك | 3 | T02, T04, T10 |
-| 17 | التونسي | 3 | T02, T04, T10 |
+| 1 | التطبيقة | 7 | T01, T02, T03, T04, T05, T06, T07 |
+| 2 | السوداء | 7 | T01, T02, T03, T04, T05, T06, T08 |
+| 3 | ما | 3 | T01, T03, T28 |
+| 4 | وراء | 2 | T01, T03 |
+| 5 | الشاشة | 2 | T01, T03 |
+| 6 | تجربة | 2 | T02, T04 |
+| 7 | رقمية | 2 | T02, T04 |
+| 8 | ساخرة | 2 | T02, T04 |
+| 9 | تستكشف | 2 | T02, T04 |
+| 10 | عالم | 2 | T02, T04 |
+| 11 | التيك | 2 | T02, T04 |
+| 12 | توك | 2 | T02, T04 |
+| 13 | التونسي | 2 | T02, T04 |
+| 14 | وتناقضاته | 2 | T02, T04 |
+| 15 | بين | 2 | T02, T04 |
+| 16 | العبث | 2 | T02, T04 |
+| 17 | والواقع | 2 | T02, T04 |
 | 18 | الصفحة | 1 | T06 |
 | 19 | الرئيسية | 1 | T06 |
-| 20 | من | 2 | T11, T22 |
-| 21 | كبس | 4 | T12, T26 |
-| 22 | إلى | 2 | T13, T15 |
-| 23 | بوكس | 4 | T14, T27 |
-| 24 | مع | 2 | T16, T28 |
-| 25 | حمادي | 2 | T16, T28 |
-| 26 | في | 3 | T16, T22, T28 |
-| 27 | البوكس | 2 | T16, T28 |
-| 28 | حرّك | 1 | T19 |
-| 29 | يتبع | 1 | T20 |
-| 30 | المؤشر | 1 | T20 |
-| 31 | يمشي | 1 | T21 |
-| 32 | وحدو | 1 | T21 |
-| 33 | صورة | 1 | T22 |
-| 34 | بالأبيض | 1 | T22 |
-| 35 | والأسود | 1 | T22 |
-| 36 | لمجموعة | 1 | T22 |
-| 37 | الصغار | 1 | T22 |
-| 38 | والشباب | 1 | T22 |
-| 39 | التونسيين | 1 | T22 |
-| 40 | أغلبهم | 1 | T22 |
-| 41 | يطلّوا | 1 | T22 |
-| 42 | للفوق | 1 | T22 |
-| 43 | بنظرة | 1 | T22 |
-| 44 | فيها | 1 | T22 |
-| 45 | حيرة | 1 | T22 |
-| 46 | وطفلة | 1 | T22 |
-| 47 | مغطّسة | 1 | T22 |
-| 48 | تليفونها | 1 | T22 |
-| 49 | وأطراف | 1 | T22 |
-| 50 | الصورة | 1 | T22 |
-| 51 | تتفتّت | 1 | T22 |
-| 52 | لنقاط | 1 | T22 |
-| 53 | وبيكسلات | 1 | T22 |
-| 54 | ملصق | 3 | T23, T24, T25 |
-| 55 | دادو | 1 | T23 |
-| 56 | والفضائي | 2 | T23, T24 |
-| 57 | المتفاجئ | 1 | T24 |
-| 58 | المتأمّل | 1 | T25 |
-| 59 | تونس | 1 | T29 |
-| 60 | ما | 1 | T29 |
-| 61 | تخسرش | 1 | T29 |
-| 62 | قطعتلي | 1 | T30 |
-| 63 | رزقي | 1 | T30 |
-| 64 | داعمين | 1 | T31 |
-| 65 | يفرحوا | 1 | T31 |
-| 66 | بيا | 1 | T31 |
-| 67 | يشطب | 1 | T32 |
-| 68 | لا | 2 | T33, T34 |
-| 69 | يجوز | 1 | T33 |
-| 70 | للرذيلة | 1 | T34 |
-| 71 | بيسو | 1 | T35 |
-| 72 | وقلوب | 1 | T35 |
-| 73 | بص | 1 | T36 |
-| 74 | طراشق | 1 | T36 |
-| 75 | للمصداقية | 2 | T37, T51 |
-| 76 | كبارة | 1 | T38 |
-| 77 | ولد | 2 | T39, T42 |
-| 78 | الدرباكة | 1 | T39 |
-| 79 | بعرورة | 1 | T40 |
-| 80 | صاحب | 1 | T41 |
-| 81 | الدراجة | 1 | T41 |
-| 82 | سيدي | 1 | T42 |
-| 83 | بوسعيد | 1 | T42 |
-| 84 | فجعة | 1 | T43 |
-| 85 | دبابة | 1 | T44 |
-| 86 | ماقون | 1 | T44 |
-| 87 | زبط | 1 | T45 |
-| 88 | عم | 1 | T46 |
-| 89 | رزوقة | 1 | T46 |
-| 90 | سمير | 1 | T47 |
-| 91 | الحاج | 1 | T47 |
-| 92 | لوكا | 1 | T48 |
-| 93 | الحاجة | 1 | T48 |
-| 94 | باباكرارزي | 1 | T49 |
-| 95 | بوكش | 2 | T50 |
+| 20 | مصير | 1 | T09 |
+| 21 | جيل | 1 | T09 |
+| 22 | كامل | 1 | T09 |
+| 23 | مجهول | 1 | T09 |
+| 24 | هذا | 1 | T10 |
+| 25 | الموقع | 1 | T10 |
+| 26 | برعاية | 1 | T10 |
+| 27 | بص | 2 | T10, T35 |
+| 28 | طراشق | 2 | T10, T35 |
+| 29 | و | 1 | T10 |
+| 30 | تحت | 1 | T10 |
+| 31 | حماية | 1 | T10 |
+| 32 | إدارة | 1 | T10 |
+| 33 | الطراشق | 1 | T10 |
+| 34 | شخصيا | 1 | T10 |
+| 35 | من | 2 | T11, T17 |
+| 36 | كبس | 4 | T12, T25 |
+| 37 | إلى | 1 | T13 |
+| 38 | مع | 2 | T14, T27 |
+| 39 | حمادي | 2 | T14, T27 |
+| 40 | في | 3 | T14, T17, T27 |
+| 41 | البوكس | 2 | T14, T27 |
+| 42 | صورة | 1 | T17 |
+| 43 | بالأبيض | 1 | T17 |
+| 44 | والأسود | 1 | T17 |
+| 45 | لمجموعة | 1 | T17 |
+| 46 | الصغار | 1 | T17 |
+| 47 | والشباب | 1 | T17 |
+| 48 | التونسيين | 1 | T17 |
+| 49 | أغلبهم | 1 | T17 |
+| 50 | يطلّوا | 1 | T17 |
+| 51 | للفوق | 1 | T17 |
+| 52 | بنظرة | 1 | T17 |
+| 53 | فيها | 1 | T17 |
+| 54 | حيرة | 1 | T17 |
+| 55 | وطفلة | 1 | T17 |
+| 56 | مغطّسة | 1 | T17 |
+| 57 | تليفونها | 1 | T17 |
+| 58 | وأطراف | 1 | T17 |
+| 59 | الصورة | 1 | T17 |
+| 60 | تتفتّت | 1 | T17 |
+| 61 | لنقاط | 1 | T17 |
+| 62 | وبيكسلات | 1 | T17 |
+| 63 | حرّك | 1 | T18 |
+| 64 | الضوء | 3 | T18, T19, T20 |
+| 65 | يتبع | 1 | T19 |
+| 66 | المؤشر | 1 | T19 |
+| 67 | يمشي | 1 | T20 |
+| 68 | وحدو | 1 | T20 |
+| 69 | ملصق | 3 | T21, T22, T23 |
+| 70 | دادو | 1 | T21 |
+| 71 | والفضائي | 2 | T21, T22 |
+| 72 | المتفاجئ | 1 | T22 |
+| 73 | المتأمّل | 1 | T23 |
+| 74 | للمصداقية | 2 | T24, T36 |
+| 75 | بوكش | 2 | T26 |
+| 76 | تونس | 1 | T28 |
+| 77 | تخسرش | 1 | T28 |
+| 78 | قطعتلي | 1 | T29 |
+| 79 | رزقي | 1 | T29 |
+| 80 | داعمين | 1 | T30 |
+| 81 | يفرحوا | 1 | T30 |
+| 82 | بيا | 1 | T30 |
+| 83 | يشطب | 1 | T31 |
+| 84 | لا | 2 | T32, T33 |
+| 85 | يجوز | 1 | T32 |
+| 86 | للرذيلة | 1 | T33 |
+| 87 | بيسو | 1 | T34 |
+| 88 | وقلوب | 1 | T34 |
+| 89 | كبارة | 1 | T37 |
+| 90 | ولد | 2 | T38, T41 |
+| 91 | الدرباكة | 1 | T38 |
+| 92 | بعرورة | 1 | T39 |
+| 93 | صاحب | 1 | T40 |
+| 94 | الدراجة | 1 | T40 |
+| 95 | سيدي | 1 | T41 |
+| 96 | بوسعيد | 1 | T41 |
+| 97 | فجعة | 1 | T42 |
+| 98 | دبابة | 1 | T43 |
+| 99 | ماقون | 1 | T43 |
+| 100 | زبط | 1 | T44 |
+| 101 | عم | 1 | T45 |
+| 102 | رزوقة | 1 | T45 |
+| 103 | سمير | 1 | T46 |
+| 104 | الحاج | 1 | T46 |
+| 105 | لوكا | 1 | T47 |
+| 106 | الحاجة | 1 | T47 |
+| 107 | باباكرارزي | 1 | T48 |
 
 ## 11. All phrases, expressions and sentences
 
-33 unique phrases (two or more words), exactly as written:
+31 unique phrases (two or more words), exactly as written:
 
 | # | Phrase | Words | Entries |
 |---|---|---|---|
-| 1 | التطبيقة السوداء — مصير جيل كامل... مجهول. | 6 | T01 |
-| 2 | التطبيقة السوداء: تجربة رقمية تونسية بين الضوء والظلام. مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | 17 | T02 |
-| 3 | التطبيقة السوداء | 2 | T03, T05 |
-| 4 | مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | 9 | T04 |
-| 5 | التطبيقة السوداء: الصفحة الرئيسية | 4 | T06 |
-| 6 | مصير جيل كامل... مجهول. | 4 | T09 |
-| 7 | كشف واقع التيك توك التونسي | 5 | T10 |
-| 8 | كبس كبس | 2 | T12, T26 |
-| 9 | بوكس بوكس | 2 | T14, T27 |
-| 10 | مع حمادي في البوكس | 4 | T16, T28 |
-| 11 | من كبس كبس إلى بوكس بوكس إلى مع حمادي في البوكس. | 11 | T18 |
-| 12 | حرّك الضوء | 2 | T19 |
-| 13 | الضوء يتبع المؤشر | 3 | T20 |
-| 14 | الضوء يمشي وحدو | 3 | T21 |
-| 15 | صورة بالأبيض والأسود لمجموعة من الصغار والشباب التونسيين، أغلبهم يطلّوا للفوق بنظرة فيها حيرة، وطفلة مغطّسة في تليفونها؛ وأطراف الصورة تتفتّت لنقاط وبيكسلات | 23 | T22 |
-| 16 | ملصق: دادو والفضائي | 3 | T23 |
-| 17 | ملصق: المتفاجئ والفضائي | 3 | T24 |
-| 18 | ملصق: المتأمّل | 2 | T25 |
-| 19 | تونس ما تخسرش | 3 | T29 |
-| 20 | قطعتلي رزقي | 2 | T30 |
-| 21 | داعمين يفرحوا بيا | 3 | T31 |
-| 22 | لا يجوز | 2 | T33 |
-| 23 | لا للرذيلة | 2 | T34 |
-| 24 | بيسو وقلوب | 2 | T35 |
-| 25 | بص طراشق | 2 | T36 |
-| 26 | ولد الدرباكة | 2 | T39 |
-| 27 | صاحب الدراجة | 2 | T41 |
-| 28 | ولد سيدي بوسعيد | 3 | T42 |
-| 29 | دبابة ماقون | 2 | T44 |
-| 30 | عم رزوقة | 2 | T46 |
-| 31 | سمير الحاج | 2 | T47 |
-| 32 | لوكا الحاجة | 2 | T48 |
-| 33 | بوكش بوكش | 2 | T50 |
+| 1 | التطبيقة السوداء — ما وراء الشاشة | 5 | T01, T03 |
+| 2 | التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | 14 | T02, T04 |
+| 3 | التطبيقة السوداء | 2 | T05 |
+| 4 | التطبيقة السوداء: الصفحة الرئيسية | 4 | T06 |
+| 5 | مصير جيل كامل... مجهول. | 4 | T09 |
+| 6 | هذا الموقع برعاية بص طراشق و تحت حماية إدارة الطراشق شخصيا | 11 | T10 |
+| 7 | كبس كبس | 2 | T12, T25 |
+| 8 | مع حمادي في البوكس | 4 | T14, T27 |
+| 9 | من كبس كبس إلى مع حمادي في البوكس. | 8 | T16 |
+| 10 | صورة بالأبيض والأسود لمجموعة من الصغار والشباب التونسيين، أغلبهم يطلّوا للفوق بنظرة فيها حيرة، وطفلة مغطّسة في تليفونها؛ وأطراف الصورة تتفتّت لنقاط وبيكسلات | 23 | T17 |
+| 11 | حرّك الضوء | 2 | T18 |
+| 12 | الضوء يتبع المؤشر | 3 | T19 |
+| 13 | الضوء يمشي وحدو | 3 | T20 |
+| 14 | ملصق: دادو والفضائي | 3 | T21 |
+| 15 | ملصق: المتفاجئ والفضائي | 3 | T22 |
+| 16 | ملصق: المتأمّل | 2 | T23 |
+| 17 | بوكش بوكش | 2 | T26 |
+| 18 | تونس ما تخسرش | 3 | T28 |
+| 19 | قطعتلي رزقي | 2 | T29 |
+| 20 | داعمين يفرحوا بيا | 3 | T30 |
+| 21 | لا يجوز | 2 | T32 |
+| 22 | لا للرذيلة | 2 | T33 |
+| 23 | بيسو وقلوب | 2 | T34 |
+| 24 | بص طراشق | 2 | T35 |
+| 25 | ولد الدرباكة | 2 | T38 |
+| 26 | صاحب الدراجة | 2 | T40 |
+| 27 | ولد سيدي بوسعيد | 3 | T41 |
+| 28 | دبابة ماقون | 2 | T43 |
+| 29 | عم رزوقة | 2 | T45 |
+| 30 | سمير الحاج | 2 | T46 |
+| 31 | لوكا الحاجة | 2 | T47 |
 
-Single-word texts (11): التطبيقة · السوداء · من · إلى · يشطب · للمصداقية · كبارة · بعرورة · فجعة · زبط · باباكرارزي
+Single-word texts (11): التطبيقة · السوداء · من · إلى · للمصداقية · يشطب · كبارة · بعرورة · فجعة · زبط · باباكرارزي
 
 ## 12. Duplicate texts
 
@@ -395,33 +417,30 @@ Single-word texts (11): التطبيقة · السوداء · من · إلى · 
 
 | Text | Count | Entries and sources |
 |---|---|---|
-| التطبيقة السوداء | 2 | T03 `index.html:10`; T05 `src/content/copy.ts:12` |
-| كبس كبس | 2 | T12 `src/content/copy.ts:19`; T26 `src/content/expressions.ts:19` |
-| إلى | 2 | T13 `src/content/copy.ts:20`; T15 `src/content/copy.ts:22` |
-| بوكس بوكس | 2 | T14 `src/content/copy.ts:21`; T27 `src/content/expressions.ts:20` |
-| مع حمادي في البوكس | 2 | T16 `src/content/copy.ts:23`; T28 `src/content/expressions.ts:21` |
-| للمصداقية | 2 | T37 `src/content/expressions.ts:30`; T51 `src/components/StickerEngine.tsx:461` |
+| التطبيقة السوداء — ما وراء الشاشة | 2 | T01 `src/content/content.json:6`; T03 `src/content/content.json:9` |
+| التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع. | 2 | T02 `src/content/content.json:7`; T04 `src/content/content.json:10` |
+| كبس كبس | 2 | T12 `src/content/content.json:25`; T25 `src/content/content.json:48` |
+| مع حمادي في البوكس | 2 | T14 `src/content/content.json:27`; T27 `src/content/content.json:50` |
+| للمصداقية | 2 | T24 `src/content/content.json:45`; T36 `src/content/content.json:59` |
 
 ### 12.2 Texts repeated inside longer texts
 
 | Text | Also appears inside |
 |---|---|
-| التطبيقة السوداء | T01, T02, T06 |
-| مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي. | T02 |
-| التطبيقة | T01, T02, T03, T05, T06 |
-| السوداء | T01, T02, T03, T05, T06 |
-| مصير جيل كامل... مجهول. | T01, T02, T04 |
-| كشف واقع التيك توك التونسي | T02, T04 |
-| كبس كبس | T18 |
-| بوكس بوكس | T18 |
-| مع حمادي في البوكس | T18 |
+| التطبيقة السوداء | T01, T02, T03, T04, T06 |
+| التطبيقة | T01, T02, T03, T04, T05, T06 |
+| السوداء | T01, T02, T03, T04, T05, T06 |
+| كبس كبس | T16 |
+| مع حمادي في البوكس | T16 |
+| بص طراشق | T10 |
 
 Notes:
-- `كبس كبس`, `بوكس بوكس` and `مع حمادي في البوكس` are both quoted in the static hero narrative and part of the floating Digital Echoes, so they can be on screen twice at the same moment (once static, once floating).
-- `للمصداقية` is in the echo collection and is also requested by the thinking-man sticker. The echo system never shows it twice at once.
-- The brand `التطبيقة السوداء` is defined once (`project.name`) and reused by the header and its aria-label. The SEO tags in `index.html` repeat it as separate literal text, as do the hero title lines (split across two lines).
-- `مصير جيل كامل... مجهول.` and `كشف واقع التيك توك التونسي` are each written separately in the hero and in the SEO metadata. A change in one place does not update the other.
-- The collection code de-duplicates echo phrases automatically (`expressionEntries`); there are currently no duplicate entries inside `expressionCollection`.
+- `كبس كبس` and `مع حمادي في البوكس` are both highlighted in the static hero narrative and part of the floating Digital Echoes, so they can be on screen twice at the same moment (once static, once floating).
+- `بص طراشق` is an echo and also part of the supporting line (`hero.support`).
+- `للمصداقية` is in the echo list and is also the sticker-triggered echo (`stickers.thinkingEcho`). The echo system never shows it twice at once.
+- The brand `التطبيقة السوداء` is written once for the page (`brand.name`, also used by `brand.homeLinkLabel` through `{brand}` and by `og:site_name`). It is repeated as literal text at the start of `meta.title`, `meta.description` and the Open Graph texts, and split across `hero.titleLines`.
+- `meta.title` = `meta.openGraph.title` and `meta.description` = `meta.openGraph.description`: kept as separate keys so link previews can be worded differently later.
+- The `echoes` list has no duplicates; the validator (`src/content/schema.ts`) refuses any (the build fails).
 
 ## 13. Arabic text outside the website (not rendered)
 
@@ -429,44 +448,37 @@ Listed for completeness. These occurrences are in comments, documentation or bui
 
 | Text | Source | Kind |
 |---|---|---|
-| كبس كبس | `src/content/expressions.ts:11` | Code comment (example of the object syntax) |
-| للمصداقية | `src/components/ShadowEchoes.tsx:298` | Code comment |
 | ما وراء الشاشة | `src/components/ShadowLighting.tsx:8` | Code comment (internal name of the reveal effect) |
-| حرّك الضوء | `src/components/ShadowLighting.tsx:28` | Code comment |
-| للمصداقية | `src/components/StickerEngine.tsx:17` | Code comment |
-| للمصداقية | `src/config/experience.ts:40` | Code comment (setting description) |
 | التطبيقة السوداء | `README.md:1` | Documentation heading |
-| للمصداقية | `README.md:41` | Documentation |
-| حرّك الضوء | `README.md:42` | Documentation |
 | التطبيقة السوداء | `Dockerfile:1` | Dockerfile comment |
 | التطبيقة السوداء | `Dockerfile:37` | Container image label (org.opencontainers.image.description), not on the website |
 
 ## 14. Consolidated list without duplicates
 
-Every unique website text, once (44 texts), in page order: metadata, header, hero, controls, accessibility text, then the Digital Echoes.
+Every unique website text, once (42 texts), in page order: metadata, header, hero, controls, accessibility text, then the Digital Echoes.
 
-1. التطبيقة السوداء — مصير جيل كامل... مجهول.
-2. التطبيقة السوداء: تجربة رقمية تونسية بين الضوء والظلام. مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي.
+1. التطبيقة السوداء — ما وراء الشاشة
+2. التطبيقة السوداء، تجربة رقمية ساخرة تستكشف عالم التيك توك التونسي وتناقضاته، بين العبث والواقع.
 3. التطبيقة السوداء
-4. مصير جيل كامل... مجهول. كشف واقع التيك توك التونسي.
-5. التطبيقة السوداء: الصفحة الرئيسية
-6. التطبيقة
-7. السوداء
-8. مصير جيل كامل... مجهول.
-9. كشف واقع التيك توك التونسي
-10. من
-11. كبس كبس
-12. إلى
-13. بوكس بوكس
-14. مع حمادي في البوكس
-15. من كبس كبس إلى بوكس بوكس إلى مع حمادي في البوكس.
-16. حرّك الضوء
-17. الضوء يتبع المؤشر
-18. الضوء يمشي وحدو
-19. صورة بالأبيض والأسود لمجموعة من الصغار والشباب التونسيين، أغلبهم يطلّوا للفوق بنظرة فيها حيرة، وطفلة مغطّسة في تليفونها؛ وأطراف الصورة تتفتّت لنقاط وبيكسلات
-20. ملصق: دادو والفضائي
-21. ملصق: المتفاجئ والفضائي
-22. ملصق: المتأمّل
+4. التطبيقة السوداء: الصفحة الرئيسية
+5. التطبيقة
+6. السوداء
+7. مصير جيل كامل... مجهول.
+8. هذا الموقع برعاية بص طراشق و تحت حماية إدارة الطراشق شخصيا
+9. من
+10. كبس كبس
+11. إلى
+12. مع حمادي في البوكس
+13. من كبس كبس إلى مع حمادي في البوكس.
+14. صورة بالأبيض والأسود لمجموعة من الصغار والشباب التونسيين، أغلبهم يطلّوا للفوق بنظرة فيها حيرة، وطفلة مغطّسة في تليفونها؛ وأطراف الصورة تتفتّت لنقاط وبيكسلات
+15. حرّك الضوء
+16. الضوء يتبع المؤشر
+17. الضوء يمشي وحدو
+18. ملصق: دادو والفضائي
+19. ملصق: المتفاجئ والفضائي
+20. ملصق: المتأمّل
+21. للمصداقية
+22. بوكش بوكش
 23. تونس ما تخسرش
 24. قطعتلي رزقي
 25. داعمين يفرحوا بيا
@@ -475,23 +487,21 @@ Every unique website text, once (44 texts), in page order: metadata, header, her
 28. لا للرذيلة
 29. بيسو وقلوب
 30. بص طراشق
-31. للمصداقية
-32. كبارة
-33. ولد الدرباكة
-34. بعرورة
-35. صاحب الدراجة
-36. ولد سيدي بوسعيد
-37. فجعة
-38. دبابة ماقون
-39. زبط
-40. عم رزوقة
-41. سمير الحاج
-42. لوكا الحاجة
-43. باباكرارزي
-44. بوكش بوكش
+31. كبارة
+32. ولد الدرباكة
+33. بعرورة
+34. صاحب الدراجة
+35. ولد سيدي بوسعيد
+36. فجعة
+37. دبابة ماقون
+38. زبط
+39. عم رزوقة
+40. سمير الحاج
+41. لوكا الحاجة
+42. باباكرارزي
 
 ### Consolidated word list
 
-All 95 unique words, once each, in order of first appearance:
+All 107 unique words, once each, in order of first appearance:
 
-التطبيقة · السوداء · مصير · جيل · كامل · مجهول · تجربة · رقمية · تونسية · بين · الضوء · والظلام · كشف · واقع · التيك · توك · التونسي · الصفحة · الرئيسية · من · كبس · إلى · بوكس · مع · حمادي · في · البوكس · حرّك · يتبع · المؤشر · يمشي · وحدو · صورة · بالأبيض · والأسود · لمجموعة · الصغار · والشباب · التونسيين · أغلبهم · يطلّوا · للفوق · بنظرة · فيها · حيرة · وطفلة · مغطّسة · تليفونها · وأطراف · الصورة · تتفتّت · لنقاط · وبيكسلات · ملصق · دادو · والفضائي · المتفاجئ · المتأمّل · تونس · ما · تخسرش · قطعتلي · رزقي · داعمين · يفرحوا · بيا · يشطب · لا · يجوز · للرذيلة · بيسو · وقلوب · بص · طراشق · للمصداقية · كبارة · ولد · الدرباكة · بعرورة · صاحب · الدراجة · سيدي · بوسعيد · فجعة · دبابة · ماقون · زبط · عم · رزوقة · سمير · الحاج · لوكا · الحاجة · باباكرارزي · بوكش
+التطبيقة · السوداء · ما · وراء · الشاشة · تجربة · رقمية · ساخرة · تستكشف · عالم · التيك · توك · التونسي · وتناقضاته · بين · العبث · والواقع · الصفحة · الرئيسية · مصير · جيل · كامل · مجهول · هذا · الموقع · برعاية · بص · طراشق · و · تحت · حماية · إدارة · الطراشق · شخصيا · من · كبس · إلى · مع · حمادي · في · البوكس · صورة · بالأبيض · والأسود · لمجموعة · الصغار · والشباب · التونسيين · أغلبهم · يطلّوا · للفوق · بنظرة · فيها · حيرة · وطفلة · مغطّسة · تليفونها · وأطراف · الصورة · تتفتّت · لنقاط · وبيكسلات · حرّك · الضوء · يتبع · المؤشر · يمشي · وحدو · ملصق · دادو · والفضائي · المتفاجئ · المتأمّل · للمصداقية · بوكش · تونس · تخسرش · قطعتلي · رزقي · داعمين · يفرحوا · بيا · يشطب · لا · يجوز · للرذيلة · بيسو · وقلوب · كبارة · ولد · الدرباكة · بعرورة · صاحب · الدراجة · سيدي · بوسعيد · فجعة · دبابة · ماقون · زبط · عم · رزوقة · سمير · الحاج · لوكا · الحاجة · باباكرارزي

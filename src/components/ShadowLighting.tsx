@@ -25,7 +25,7 @@ type Props = {
   root: RefObject<HTMLElement | null>;
   reduced: boolean;
   compact: boolean;
-  /** Desktop: the light follows the mouse (the "حرّك الضوء" toggle). */
+  /** Desktop: the light follows the mouse (the light toggle in the header). */
   interactive: boolean;
 };
 

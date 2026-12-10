@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
 import { effects } from '../config/effects';
 import { echoConfig } from '../config/experience';
-import { expressionEntries } from '../content/expressions';
+import { expressionEntries } from '../content';
 import { reveal } from '../lib/reveal';
 import { emitEchoBurst, onEchoRequest, stage } from '../lib/stage';
 
 /*
  * Digital Echoes 2.0: the owner's Tunisian expressions as real Arabic text
- * (phrases: src/content/expressions.ts, tuning: src/config/experience.ts).
+ * (phrases: src/content/content.json → "echoes", tuning: src/config/experience.ts).
  *
  * Depths, each run by independent "slots" with their own staggered rhythm
  * (a slot shows one echo, lets it go, waits 3–6 s, shows another):
@@ -295,7 +295,7 @@ export function ShadowEchoes({ root, width, height, compact, reduced }: Props) {
     };
     Promise.resolve(document.fonts?.ready).then(() => alive && start());
 
-    // A phrase asked for near a point (the thinking man and للمصداقية): ambient, no attribution.
+    // A phrase asked for near a point (the thinking man's echo): ambient, no attribution.
     const offRequest = onEchoRequest((r) => {
       const el = root.current;
       if (!el || live.current.some((e) => e.text === r.text)) return;

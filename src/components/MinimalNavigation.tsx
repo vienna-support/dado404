@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { project } from '../content/copy';
+import { brand, content } from '../content';
 import { PixelMark } from './PixelMark';
 
 type Props = {
@@ -16,6 +16,7 @@ type Props = {
  * slow path.
  */
 export function MinimalNavigation({ showLight, lightOn, onToggleLight }: Props) {
+  const toggle = content.navigation.lightToggle;
   return (
     <motion.header
       className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8 lg:px-[max(3.5rem,4vw)] lg:pt-9"
@@ -27,17 +28,17 @@ export function MinimalNavigation({ showLight, lightOn, onToggleLight }: Props) 
         href="/"
         data-echo-avoid
         className="pointer-events-auto flex items-center gap-3 font-display text-[0.95rem] font-bold text-bone/90 transition-colors hover:text-bone lg:text-[1.05rem]"
-        aria-label={`${project.name}: الصفحة الرئيسية`}
+        aria-label={brand.homeLinkLabel}
       >
         <PixelMark className="size-6" />
-        <span>{project.name}</span>
+        <span>{brand.name}</span>
       </a>
       {showLight && (
         <button
           type="button"
           data-echo-avoid
           aria-pressed={lightOn}
-          title={lightOn ? 'الضوء يتبع المؤشر' : 'الضوء يمشي وحدو'}
+          title={lightOn ? toggle.tooltipOn : toggle.tooltipOff}
           onClick={onToggleLight}
           className="group pointer-events-auto -m-2 flex cursor-pointer items-center gap-2.5 rounded-full p-2 font-body text-sm text-bone/50 transition-colors hover:text-bone/85"
         >
@@ -47,7 +48,7 @@ export function MinimalNavigation({ showLight, lightOn, onToggleLight }: Props) 
             />
             <span className={`size-1.5 rounded-full transition-colors duration-500 ${lightOn ? 'bg-ember' : 'bg-ash'}`} />
           </span>
-          حرّك الضوء
+          {toggle.label}
         </button>
       )}
     </motion.header>

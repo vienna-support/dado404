@@ -10,8 +10,9 @@ Fonts are self-hosted with Fontsource: Noto Kufi Arabic (display) and IBM Plex S
 npm install
 npm run art        # build the responsive hero images from art/source/
 npm run dev
-npm run build      # type-check + production build
+npm run build      # type-check + production build (fails on invalid content)
 npm run typecheck
+npm run content:check   # validate src/content/content.json only
 ```
 No linter is configured in this project.
 
@@ -20,6 +21,59 @@ No linter is configured in this project.
 - tag `shadow-generation-1`: the first Shadow Generation pass.
 - tag `shadow-generation-2`: Shadow Generation 2.0.
 - `black-screen`: The Black Screen refinement (this version), awaiting approval; `main` and the tags stay untouched.
+
+## Editing the content
+
+**All website text lives in one file: `src/content/content.json`.** Components and TypeScript files hold no text of their own. Edit the JSON, run `npm run content:check`, then build or deploy (see below). The file is UTF-8: write Arabic and Tunisian dialect directly, exactly as it should appear.
+
+| Section | What it controls | Where it appears |
+|---|---|---|
+| `meta.title` | Browser tab title, search result title (about 60 characters max) | `<title>` |
+| `meta.description` | Search result snippet (about 155–160 characters max) | `<meta name="description">` |
+| `meta.openGraph.title`, `.description` | Link previews (WhatsApp, Facebook, X, …) | `og:title`, `og:description` |
+| `meta.openGraph.type`, `.locale`, `meta.lang`, `meta.dir` | Technical metadata (`website`, `ar_TN`, `ar-TN`, `rtl`); normally unchanged | `<html lang dir>`, `og:type`, `og:locale` |
+| `brand.name` | Brand in the header (top right); also `og:site_name` | header |
+| `brand.homeLinkLabel` | Screen-reader label of the brand link; `{brand}` is replaced by `brand.name` | header (hidden) |
+| `hero.titleLines` | The big title, one entry per line (1–3); the last line is orange | hero |
+| `hero.headline` | Statement under the title (after the small orange line) | hero |
+| `hero.support` | Supporting line under the statement; long text wraps on its own | hero |
+| `hero.narrative` | The line under the divider, as fragments joined in order. `"highlight": true` makes a fragment bold (quoted). Put the spaces in the plain fragments: `{ "text": " إلى " }` | hero |
+| `hero.artworkAlt` | Description of the group portrait for screen readers | image `alt` (hidden) |
+| `navigation.lightToggle` | Header button label (`label`) and its tooltip while the light follows the mouse (`tooltipOn`) or moves on its own (`tooltipOff`); desktop with a mouse only | header |
+| `stickers.labels` | Screen-reader labels of the three interactive stickers (the rocket is decorative and has none) | stickers (hidden) |
+| `stickers.thinkingEcho` | Expression that sometimes floats near the thinking-man sticker (no bubble, never his words) | Digital Echoes |
+| `echoes` | The floating Digital Echoes | around the portrait and text |
+
+**Echoes.** To add one, add a line to the `echoes` list; to remove one, delete its line (mind the commas: no comma after the last entry). Each entry is a text, or an object for finer control:
+
+```json
+"echoes": [
+  "كبس كبس",
+  { "text": "بوكش بوكش", "weight": 2 },
+  { "text": "زبط", "ember": false }
+]
+```
+
+`weight` 2 makes a phrase come up about twice as often (0–10, default 1); `"ember": false` never shows it in orange. No phrase may appear twice. 1–4 words read best: longer phrases wrap onto two lines in narrow places and are skipped when there is no room. The list holds up to 300 entries.
+
+**Notes.** A key that starts with `_` is ignored, so you can leave notes: `"_note": "…"`. `"$schema"` lets editors such as VS Code autocomplete and underline mistakes while typing (rules in `src/content/content.schema.json`).
+
+**Validation.** `npm run content:check` reports, in plain words, missing or empty texts, unknown keys (typos), duplicate echoes, wrong types, and spaces around highlighted fragments. It warns, without failing, about texts that may be too long for search results or the mobile layout. The production build runs the same check and **refuses to build** with invalid content, so a broken file never reaches the server. A JSON syntax error (a missing comma or quote) is reported with its line.
+
+**How the SEO works.** `index.html` holds placeholders only. At build time `vite.config.ts` fills in `<html lang dir>`, `<title>`, the description and the Open Graph tags from `content.json`, so search engines and link previews see the real text without running JavaScript. Check it after a build: `grep -E '<title>|description|og:' dist/index.html`.
+
+**Preview locally.** `npm run dev` (the page updates on save; the dev server restarts itself when `content.json` changes, so the `<head>` updates too), or `npm run build && npm run preview`.
+
+**Publishing a content change.** Commit and push `src/content/content.json`, then on the server run the steps under *Updating the website* below (`git pull`, `docker compose build`, `docker compose up -d`). The Docker build validates the content and regenerates the metadata. Nothing else changes. Link previews on social networks are cached by each platform and can take a while to refresh (Facebook's Sharing Debugger can force it).
+
+| File | Role |
+|---|---|
+| `src/content/content.json` | The text (edit this) |
+| `src/content/content.schema.json` | Editor autocompletion and inline errors |
+| `src/content/schema.ts` | Types and validation rules |
+| `src/content/index.ts` | Typed access for the components (`content`, `brand`, `expressionEntries`) |
+| `src/content/seo.ts`, `vite.config.ts` | Build-time `<head>` generation |
+| `scripts/check-content.mjs` | `npm run content:check` |
 
 ## Artwork
 
@@ -37,9 +91,9 @@ The hero uses one asset, the **tall group composition** of fictional Tunisian ch
 | HeroArtwork | `HeroArtwork.tsx` | `<picture>` with AVIF/WebP `srcset` at its intrinsic ratio (never stretched). Desktop: about 1.5 screens tall, heads about 9 % from the top, the bottom sinking below the fold, fitted before the measured text column (about 60–65 % of the width). CSS masks keep every edge seamless. A drifting, directional shade turns the side towards the text and the floor into shadow. |
 | ShadowLighting (RevealInteraction) | `ShadowLighting.tsx`, `src/lib/reveal.ts` | **THE REVEAL.** An invisible light field, a coarse grid that the light writes into and that fades back to darkness over about 2 s. Where the light passes, hidden expressions become readable, a fine shadow texture and the pixels surface, and the fragments react. There is no visible spotlight shape and the cursor is untouched. Desktop with a mouse and the toggle on: the light follows the pointer. Otherwise it drifts slowly through the artwork and the dark centre. Mobile: the same drift, and a tap leaves a brief reveal (passive listener, scrolling never blocked, no motion permission). A whisper-level lit window (brightness 1.1) gives the faces depth without over-lighting them. |
 | PixelEnvironment | `PixelEnvironment.tsx` | Two canvases. **Static** (drawn once per layout): square clusters on a fine pitch, gathered by noise into organic fragments. They are orange-heavy at the group's left edge and sparse at the hair line and where the group sinks. A **bridge** of sparse fragments runs from the artwork's edge across the centre and thins out before the title, so the page reads as one composition, not two columns. Soft-edged halftone dots sit in the dark. **Hidden texture:** a fine shadow halftone, drawn only inside the reveal field. It never covers the body of the artwork (no double halftone), a face or the text. **Live:** squares twinkle, some detach and drift (outward from the edge, or along the bridge, fading before the text), revealed cells glow, fragments gather around an emerging echo and a leaving echo turns into squares. Large areas stay fully dark. |
-| ShadowEchoes (Digital Echoes 2.0) | `ShadowEchoes.tsx`, `src/content/expressions.ts` | The expressions as real Arabic HTML text, in composition zones, with collision checks against faces, title, text, brand, stickers and each other, and never clipped. Short expressions never break onto two lines. Independent **slots per depth**, each on its own 3–6 s rhythm (nothing changes in sync): **faint** (large, distant gray), **medium** (readable gray / warm white), **ember** (the rare orange, at most one) and **deep** (hidden until the reveal field uncovers them, swapped only while unseen). About 8–12 at once on desktop (deep included), 3–4 on mobile (kept low for readability). At most two per zone and one faint per zone; never the same phrase twice at once. Phrases are an editable collection (`expressionCollection`, plain strings or `{ text, weight, ember }`), ready for 100–150 entries; they are ambient expressions, never quotations attributed to anyone. |
-| StickerEngine | `StickerEngine.tsx`, `public/stickers/` | The owner's four stickers, shown untouched (original colours, proportions, transparency), as rare easter eggs. **Rocket 23** (rare, 45 s cooldown) flies lower-left → upper-right with a slight lean and a faint orange pixel trail. **Dado + alien** rises from the bottom or a side, leans toward the pointer, hops on tap / click / Enter, leaves in a pixel dissolve. **Surprised man + alien** peeks in from an edge, gives a small start, retreats into the dark, and sometimes turns up right after Dado. **Thinking man** floats in negative space (never over the portrait) and sometimes the ambient echo «للمصداقية» surfaces nearby, with no bubble or attribution. 90–130 px on desktop, 60–85 px on mobile; at most 2 / 1 at once; every 8–20 s; never over faces, headline, text, brand or readable echoes. Interactive stickers are labelled `<button>`s (focus or hover keeps them on screen). Web Animations (transform, opacity, filter only); paused with the tab hidden; off with reduced motion. |
-| HeroTypography + MinimalNavigation | `Hero.tsx`, `MinimalNavigation.tsx` | Title (warm white / orange), statement with a small orange line, supporting line, narrative. Brand at the top right. At the top left, "حرّك الضوء" is a real toggle button (`aria-pressed`, mouse devices only) that switches between pointer-following and the autonomous light. |
+| ShadowEchoes (Digital Echoes 2.0) | `ShadowEchoes.tsx`, `src/content/content.json` → `echoes` | The expressions as real Arabic HTML text, in composition zones, with collision checks against faces, title, text, brand, stickers and each other, and never clipped. Short expressions never break onto two lines. Independent **slots per depth**, each on its own 3–6 s rhythm (nothing changes in sync): **faint** (large, distant gray), **medium** (readable gray / warm white), **ember** (the rare orange, at most one) and **deep** (hidden until the reveal field uncovers them, swapped only while unseen). About 8–12 at once on desktop (deep included), 3–4 on mobile (kept low for readability). At most two per zone and one faint per zone; never the same phrase twice at once. Phrases are the `echoes` list in `content.json` (plain strings or `{ text, weight, ember }`), ready for 100–150 entries; they are ambient expressions, never quotations attributed to anyone. |
+| StickerEngine | `StickerEngine.tsx`, `public/stickers/` | The owner's four stickers, shown untouched (original colours, proportions, transparency), as rare easter eggs. **Rocket 23** (rare, 45 s cooldown) flies lower-left → upper-right with a slight lean and a faint orange pixel trail. **Dado + alien** rises from the bottom or a side, leans toward the pointer, hops on tap / click / Enter, leaves in a pixel dissolve. **Surprised man + alien** peeks in from an edge, gives a small start, retreats into the dark, and sometimes turns up right after Dado. **Thinking man** floats in negative space (never over the portrait) and sometimes an ambient echo (`stickers.thinkingEcho` in `content.json`) surfaces nearby, with no bubble or attribution. 90–130 px on desktop, 60–85 px on mobile; at most 2 / 1 at once; every 8–20 s; never over faces, headline, text, brand or readable echoes. Interactive stickers are labelled `<button>`s (focus or hover keeps them on screen). Web Animations (transform, opacity, filter only); paused with the tab hidden; off with reduced motion. |
+| HeroTypography + MinimalNavigation | `Hero.tsx`, `MinimalNavigation.tsx` | Title (warm white / orange), statement with a small orange line, supporting line, narrative. Brand at the top right. At the top left, the light toggle (`navigation.lightToggle` in `content.json`) is a real toggle button (`aria-pressed`, mouse devices only) that switches between pointer-following and the autonomous light. |
 
 Shared state (`src/lib/stage.ts`) carries the frame, face boxes, light and echo bursts between layers without React re-renders.
 
@@ -197,7 +251,7 @@ curl -sSI https://dado404.com | grep -iE '^(HTTP|cache-control)'
 sudo docker image prune -f                            # optional: removes dangling images only
 ```
 
-Caddy does not need a restart for website updates. Browsers fetch the new `index.html` (`no-cache`), which points to new hashed asset files.
+A content-only change (`src/content/content.json`) follows exactly the same steps; run `npm run content:check` locally before pushing. Caddy does not need a restart for website updates. Browsers fetch the new `index.html` (`no-cache`), which points to new hashed asset files.
 
 ## Rollback
 

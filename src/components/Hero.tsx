@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { artwork, project } from '../content/copy';
+import { content } from '../content';
 import { useElementSize } from '../hooks/useElementSize';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { HeroArtwork } from './HeroArtwork';
@@ -90,7 +90,7 @@ export function Hero() {
         height={height}
         viewHeight={viewHeight}
         textLeft={textLeft}
-        label={artwork.label}
+        label={content.hero.artworkAlt}
         reduced={reduced}
         onFaceEnd={onFaceEnd}
       />
@@ -112,29 +112,29 @@ export function Hero() {
             data-echo-avoid
             className="font-display text-[clamp(3.1rem,14.5vw,6rem)] leading-[1.06] font-black lg:text-[clamp(4.5rem,6.9vw,10.5rem)]"
           >
-            <Line delay={0.05} className="text-bone">
-              {project.titleLines[0]}
-            </Line>
-            <Line delay={0.15} className="text-ember">
-              {project.titleLines[1]}
-            </Line>
+            {/* Title lines from content.json: warm white, the last one orange. */}
+            {content.hero.titleLines.map((line, i, lines) => (
+              <Line key={i} delay={0.05 + i * 0.1} className={i === lines.length - 1 && lines.length > 1 ? 'text-ember' : 'text-bone'}>
+                {line}
+              </Line>
+            ))}
           </h1>
 
           <FadeIn delay={0.3} className="mt-5 flex items-center gap-4 lg:mt-9 lg:gap-5">
             <span aria-hidden="true" className="h-[3px] w-7 shrink-0 bg-ember lg:w-10" />
-            <p className="font-display text-[clamp(1.12rem,5.2vw,1.6rem)] leading-snug font-bold text-bone lg:text-[clamp(1.5rem,2.1vw,2.6rem)]">
-              {project.headline}
+            <p className="font-display text-[clamp(1.12rem,5.2vw,1.6rem)] leading-snug font-bold text-pretty break-words text-bone lg:text-[clamp(1.5rem,2.1vw,2.6rem)]">
+              {content.hero.headline}
             </p>
           </FadeIn>
 
           <FadeIn delay={0.4} className="mt-3 lg:mt-5">
-            <p className="font-body text-base font-medium text-bone/70 lg:text-[clamp(1.05rem,1.15vw,1.4rem)]">{project.support}</p>
+            <p className="font-body text-base font-medium text-pretty break-words text-bone/70 lg:text-[clamp(1.05rem,1.15vw,1.4rem)]">{content.hero.support}</p>
           </FadeIn>
 
           <FadeIn delay={0.5} data-narrative className="mt-5 max-w-[34rem] border-t border-bone/10 pt-4 lg:mt-10 lg:pt-6">
-            <p className="font-body text-[0.95rem] leading-relaxed text-bone/55 lg:text-[clamp(1rem,1vw,1.2rem)]">
-              {project.narrative.map((part, i) =>
-                part.quote ? (
+            <p className="font-body text-[0.95rem] leading-relaxed text-pretty break-words text-bone/55 lg:text-[clamp(1rem,1vw,1.2rem)]">
+              {content.hero.narrative.map((part, i) =>
+                part.highlight ? (
                   <q key={i} className="font-bold text-bone/90 [quotes:none]">
                     {part.text}
                   </q>

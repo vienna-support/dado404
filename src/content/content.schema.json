@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Dado404 website content",
+  "description": "All website text. Editors such as VS Code use this file for autocompletion and inline errors. The build checks the same rules (src/content/schema.ts).",
+  "type": "object",
+  "required": ["meta", "brand", "hero", "navigation", "stickers", "echoes"],
+  "patternProperties": { "^[$_]": {} },
+  "additionalProperties": false,
+  "definitions": {
+    "text": { "type": "string", "minLength": 1, "pattern": "^\\S(.*\\S)?$" }
+  },
+  "properties": {
+    "meta": {
+      "description": "Browser tab title, search-engine description and link previews (written into index.html at build time).",
+      "type": "object",
+      "required": ["lang", "dir", "title", "description", "openGraph"],
+      "patternProperties": { "^[$_]": {} },
+      "additionalProperties": false,
+      "properties": {
+        "lang": { "$ref": "#/definitions/text", "description": "Page language, e.g. ar-TN." },
+        "dir": { "enum": ["rtl", "ltr"] },
+        "title": { "$ref": "#/definitions/text", "description": "Browser tab and search result title (about 60 characters max)." },
+        "description": { "$ref": "#/definitions/text", "description": "Search result snippet (about 155–160 characters max)." },
+        "openGraph": {
+          "description": "Link previews on social networks and messaging apps.",
+          "type": "object",
+          "required": ["title", "description", "type", "locale"],
+          "patternProperties": { "^[$_]": {} },
+          "additionalProperties": false,
+          "properties": {
+            "title": { "$ref": "#/definitions/text" },
+            "description": { "$ref": "#/definitions/text" },
+            "type": { "$ref": "#/definitions/text" },
+            "locale": { "$ref": "#/definitions/text", "description": "e.g. ar_TN" }
+          }
+        }
+      }
+    },
+    "brand": {
+      "type": "object",
+      "required": ["name", "homeLinkLabel"],
+      "patternProperties": { "^[$_]": {} },
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/definitions/text", "description": "Brand shown in the header (top right) and used as og:site_name." },
+        "homeLinkLabel": { "$ref": "#/definitions/text", "description": "Screen-reader label of the header brand link. {brand} is replaced by brand.name." }
+      }
+    },
+    "hero": {
+      "type": "object",
+      "required": ["titleLines", "headline", "support", "narrative", "artworkAlt"],
+      "patternProperties": { "^[$_]": {} },
+      "additionalProperties": false,
+      "properties": {
+        "titleLines": { "description": "The big title, one entry per line; the last line is orange.", "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/definitions/text" } },
+        "headline": { "$ref": "#/definitions/text", "description": "Statement under the title, after the small orange line." },
+        "support": { "$ref": "#/definitions/text", "description": "Supporting line under the statement." },
+        "narrative": {
+          "description": "The line under the divider, as fragments joined in order. highlight: true = bold quoted fragment. Put the spaces in the plain fragments.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["text"],
+            "patternProperties": { "^[$_]": {} },
+            "additionalProperties": false,
+            "properties": { "text": { "type": "string", "minLength": 1 }, "highlight": { "type": "boolean" } }
+          }
+        },
+        "artworkAlt": { "$ref": "#/definitions/text", "description": "Alternative text of the group portrait (screen readers, image fallback)." }
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "required": ["lightToggle"],
+      "patternProperties": { "^[$_]": {} },
+      "additionalProperties": false,
+      "properties": {
+        "lightToggle": {
+          "description": "Header button (top left, desktop with a mouse only).",
+          "type": "object",
+          "required": ["label", "tooltipOn", "tooltipOff"],
+          "patternProperties": { "^[$_]": {} },
+          "additionalProperties": false,
+          "properties": {
+            "label": { "$ref": "#/definitions/text" },
+            "tooltipOn": { "$ref": "#/definitions/text", "description": "Tooltip while the light follows the mouse." },
+            "tooltipOff": { "$ref": "#/definitions/text", "description": "Tooltip while the light moves on its own." }
+          }
+        }
+      }
+    },
+    "stickers": {
+      "type": "object",
+      "required": ["labels", "thinkingEcho"],
+      "patternProperties": { "^[$_]": {} },
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "description": "Screen-reader labels of the interactive stickers (the rocket is decorative and has none).",
+          "type": "object",
+          "required": ["dadoAlien", "manAlien", "manThinking"],
+          "patternProperties": { "^[$_]": {} },
+          "additionalProperties": false,
+          "properties": {
+            "dadoAlien": { "$ref": "#/definitions/text" },
+            "manAlien": { "$ref": "#/definitions/text" },
+            "manThinking": { "$ref": "#/definitions/text" }
+          }
+        },
+        "thinkingEcho": { "$ref": "#/definitions/text", "description": "Ambient expression that sometimes floats near the thinking-man sticker (no bubble, never presented as his words)." }
+      }
+    },
+    "echoes": {
+      "description": "Digital Echoes: floating expressions. A plain text, or { text, weight, ember }. No duplicates. 1–4 words read best.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 300,
+      "uniqueItems": true,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/text" },
+          {
+            "type": "object",
+            "required": ["text"],
+            "patternProperties": { "^[$_]": {} },
+            "additionalProperties": false,
+            "properties": {
+              "text": { "$ref": "#/definitions/text" },
+              "weight": { "type": "number", "exclusiveMinimum": 0, "maximum": 10, "description": "2 = comes up about twice as often." },
+              "ember": { "type": "boolean", "description": "false = never shown in orange." }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
