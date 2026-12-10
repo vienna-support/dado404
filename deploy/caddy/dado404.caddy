@@ -1,0 +1,8 @@
+# Dado404: site block to APPEND to the existing Caddyfile
+# (/opt/yakin/app/deploy/caddy/Caddyfile). Do not change the global options
+# (including `admin off`) or any existing site block.
+
+dado404.com {
+	encode zstd gzip
+	reverse_proxy dado404:80
+}

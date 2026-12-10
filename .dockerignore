@@ -1,0 +1,10 @@
+# Allow-list: the build context contains only what the image needs.
+*
+!package.json
+!package-lock.json
+!index.html
+!vite.config.ts
+!tsconfig.json
+!public/
+!src/
+!deploy/nginx/

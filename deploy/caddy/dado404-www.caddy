@@ -1,0 +1,6 @@
+# OPTIONAL: append only once www.dado404.com has a DNS record pointing to this VPS
+# (otherwise Caddy cannot obtain its certificate and logs ACME errors).
+
+www.dado404.com {
+	redir https://dado404.com{uri} permanent
+}

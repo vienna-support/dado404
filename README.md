@@ -62,3 +62,170 @@ No loading screen. All text is in the DOM from the first paint and is not delaye
 - `lang="ar-TN" dir="rtl"`, real text, Arabic alt text for the artwork. The echoes are decorative (`aria-hidden`).
 - `prefers-reduced-motion`: a complete static composition, with no loops and no echoes.
 - Animation loops pause off screen and in hidden tabs. DPR is capped at 2. No layout shift by construction (the artwork is absolutely positioned).
+
+---
+
+# Production deployment (dado404.com)
+
+## Architecture
+
+```
+Internet ──443/80──▶ yakin-caddy-1 (existing, caddy:2.9.1-alpine, TLS + HTTP/2/3)
+                          │  Docker network: yakin-edge (external)
+                          ▼
+                     dado404:80  (this project: nginx 1.28 on Alpine, static files only)
+```
+
+- **Independent Compose project.** The project is `dado404` (`docker-compose.yml`) with one service, `dado404`, and it lives in `/opt/dado404`. It shares nothing with Yakin except the `yakin-edge` network. It is not attached to any Yakin database, scanner or worker network.
+- **No host ports.** The container is reachable only through Docker DNS as `dado404:80` on `yakin-edge`.
+- **Image** (`Dockerfile`, multi-stage):
+  - Build stage: `node:24-bookworm-slim` (Node 24 LTS; Vite 8 needs `^20.19 || >=22.12`). It runs `npm ci --ignore-scripts`, then `npm run build`, then fails if `dist/index.html` or the JS bundle is missing.
+  - Runtime stage: `nginx:1.28-alpine`, holding only `dist/` and the nginx configuration. It has no Node.js, npm, sources or dev dependencies. The nginx configuration is checked with `nginx -t` at build time.
+- **nginx** (`deploy/nginx/`):
+  - Routing: SPA fallback to `index.html`. A missing file under `/assets/` returns a real 404, never the HTML page. Only GET and HEAD are allowed, and dotfiles are never served.
+  - Compression and logging: gzip for text formats. Client IPs in the logs are taken from Caddy's `X-Forwarded-For`.
+  - Caching:
+
+    | Content | Cache-Control |
+    |---|---|
+    | `index.html` and app routes | `no-cache` (always revalidated) |
+    | `/assets/*` (content-hashed) | `public, max-age=31536000, immutable` |
+    | `favicon.svg` | one day |
+    | Any error, 404 included | `no-store` |
+  - Security headers (`deploy/nginx/security-headers.conf`): a CSP derived from the built site, plus nosniff, frame denial, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP and HSTS (one year, this host only).
+- **Container hardening** (`docker-compose.yml`):
+  - Read-only root filesystem, with small tmpfs mounts for nginx's cache, pid and temp files.
+  - `no-new-privileges` and all capabilities dropped except `CHOWN`, `SETUID`, `SETGID` and `NET_BIND_SERVICE` (nginx binds :80 and drops to the `nginx` user).
+  - Limits: 128 MB memory, 0.5 CPU, 100 processes.
+  - JSON log rotation at 3 × 10 MB, a `/healthz` health check, and `restart: unless-stopped`.
+
+## Initial deployment
+
+All commands run on the VPS. Docker requires `sudo`. Node.js is **not** needed on the host: the build runs inside Docker.
+
+```bash
+# 0. Preconditions
+sudo docker network inspect yakin-edge --format '{{range .Containers}}{{.Name}} {{end}}'   # must list yakin-caddy-1
+sudo docker inspect yakin-caddy-1 --format '{{.Config.Image}} | cmd: {{.Config.Cmd}} | mounts: {{range .Mounts}}{{.Source}}→{{.Destination}} {{end}}'
+
+# 1. Code
+sudo git clone https://github.com/vienna-support/dado404.git /opt/dado404
+cd /opt/dado404
+
+# 2. Build and start (no ports are published)
+sudo docker compose build --pull
+sudo docker compose up -d
+
+# 3. Health (wait for "healthy")
+sudo docker compose ps
+sudo docker inspect -f '{{.State.Health.Status}}' dado404
+sudo docker compose logs --tail=20 dado404
+
+# 4. Internal connectivity: from inside the Caddy container, through Docker DNS
+sudo docker exec yakin-caddy-1 wget -qO- http://dado404/healthz            # → ok
+sudo docker exec yakin-caddy-1 wget -qO- http://dado404/ | grep -o '<title>.*</title>'
+```
+
+## Caddy integration
+
+The site block is in `deploy/caddy/dado404.caddy`:
+
+```caddyfile
+dado404.com {
+	encode zstd gzip
+	reverse_proxy dado404:80
+}
+```
+
+The optional `www` redirect is in `deploy/caddy/dado404-www.caddy`. Add it **only after** `www.dado404.com` has a DNS record pointing to this VPS; otherwise certificate issuance for it fails.
+
+```caddyfile
+www.dado404.com {
+	redir https://dado404.com{uri} permanent
+}
+```
+
+**Caddy runs with `admin off`, so `caddy reload` cannot be used.** New configuration takes effect only when the Caddy container restarts. Procedure:
+
+```bash
+CADDYFILE=/opt/yakin/app/deploy/caddy/Caddyfile
+TS=$(date +%Y%m%d-%H%M%S)
+
+# 1. Back up the active Caddyfile (keeps owner, mode and timestamps)
+sudo cp -p "$CADDYFILE" "$CADDYFILE.bak-$TS"
+sudo grep -n 'dado404' "$CADDYFILE" || echo "not present yet"      # never append twice
+
+# 2. The dado404 container must already be healthy (see above)
+sudo docker exec yakin-caddy-1 wget -qO- http://dado404/healthz
+
+# 3. Append the site block. Existing site blocks and global options (admin off, ...) are untouched.
+#    `>>` writes in place (same inode), so a single-file bind mount sees the change.
+#    Do NOT use sed -i or an editor that replaces the file.
+sudo sh -c "printf '\n' >> '$CADDYFILE' && cat /opt/dado404/deploy/caddy/dado404.caddy >> '$CADDYFILE'"
+sudo tail -n 8 "$CADDYFILE"
+
+# 4. Validate the COMPLETE configuration inside the existing container (same image, env and imports)
+sudo docker exec yakin-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+#    → must end with "Valid configuration". If not: restore at once and stop here.
+#    sudo sh -c "cat '$CADDYFILE.bak-$TS' > '$CADDYFILE'"
+
+# 5. Only after a successful validation: restart only the Caddy container
+#    (a few seconds of interruption for the sites it serves; the Yakin app containers keep running)
+sudo docker restart yakin-caddy-1
+sudo docker logs --since 2m yakin-caddy-1 2>&1 | grep -iE 'error|dado404|certificate' | tail -20
+
+# 6. Verify both sites (the first request may take a few seconds while the certificate is issued)
+curl -sSI https://dado404.com | head -n 12
+curl -sS https://dado404.com | grep -o '<title>.*</title>'
+curl -sSI http://dado404.com | head -n 3          # → 308 redirect to https
+curl -sSI https://yakin.live | head -n 5          # → unchanged
+```
+
+If the Caddy container's command contains `--watch`, Caddy reloads the file by itself as soon as it changes. Validation still applies: an invalid file is rejected and the running configuration is kept.
+
+## Updating the website
+
+```bash
+cd /opt/dado404
+sudo docker tag dado404:latest dado404:previous      # keep the running image for an instant rollback
+sudo git pull --ff-only
+sudo docker compose build --pull
+sudo docker compose up -d                             # recreates only the dado404 container
+sudo docker inspect -f '{{.State.Health.Status}}' dado404
+curl -sSI https://dado404.com | grep -iE '^(HTTP|cache-control)'
+sudo docker image prune -f                            # optional: removes dangling images only
+```
+
+Caddy does not need a restart for website updates. Browsers fetch the new `index.html` (`no-cache`), which points to new hashed asset files.
+
+## Rollback
+
+| What | How |
+|---|---|
+| Website version | `cd /opt/dado404 && sudo docker tag dado404:previous dado404:latest && sudo docker compose up -d --no-build` |
+| A specific git version | `sudo git checkout <commit-or-tag> && sudo docker compose build && sudo docker compose up -d` (return later with `sudo git checkout main`) |
+| Caddy configuration | `sudo sh -c "cat '$CADDYFILE.bak-<TS>' > '$CADDYFILE'"`, then `sudo docker exec yakin-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then `sudo docker restart yakin-caddy-1`, then check yakin.live |
+| Remove Dado404 entirely | Roll back the Caddy configuration (above), then `cd /opt/dado404 && sudo docker compose down` (removes only the dado404 container; the external yakin-edge network is not touched) |
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| `502` from Caddy | `sudo docker compose ps` in `/opt/dado404` (running and healthy?) and `sudo docker exec yakin-caddy-1 wget -qO- http://dado404/healthz`. If the name does not resolve, `sudo docker network inspect yakin-edge` must list `dado404`. |
+| Container `unhealthy` | `sudo docker compose logs --tail=50 dado404`. Check the nginx configuration with `sudo docker run --rm dado404:latest nginx -t`. |
+| `network yakin-edge declared as external, but could not be found` | The Yakin stack (which creates the network) is not running. Do not create the network from this project. |
+| Certificate not issued | DNS for `dado404.com` must point to this VPS, and ports 80 and 443 must reach Caddy. Check `sudo docker logs yakin-caddy-1 2>&1 \| grep -i dado404`. |
+| Build fails at `npm ci` | `package-lock.json` must match `package.json` (commit both). The build needs outbound access to registry.npmjs.org. |
+| Old version still shown | `curl -sSI https://dado404.com` must show `cache-control: no-cache`. The site has no service worker, so a normal reload picks up a new deploy. |
+| A browser console reports a CSP violation | Something new loads from another origin or inline. Adjust `deploy/nginx/security-headers.conf` deliberately, then rebuild. |
+
+## Security considerations
+
+- **Exposure.** Only Caddy faces the internet. Dado404 publishes no ports and joins only `yakin-edge`. The image contains static files and nginx: no runtime, package manager or source.
+- **Build supply chain.** `npm ci` installs exactly the lockfile, with install scripts disabled. Base images are pinned to a major/minor line (`node:24-bookworm-slim`, `nginx:1.28-alpine`); `--pull` on every build picks up their security patches.
+- **Container.** Read-only filesystem, `no-new-privileges`, minimal capabilities, memory/CPU/process limits and log rotation. nginx workers run as the unprivileged `nginx` user.
+- **HTTP.**
+  - The CSP is strict and verified against the built site in Chromium, with zero violations: `script-src 'self'`, `style-src 'self'`, `font-src 'self' data:` (Vite inlines small font files), no frames, objects or workers. If you add third-party analytics, fonts or embeds, update it deliberately.
+  - `server_tokens off` hides the nginx version. Only GET and HEAD are accepted, and dotfiles are never served.
+  - HSTS is one year, for `dado404.com` only. `includeSubDomains` and `preload` are deliberately not set: add them only once every subdomain is HTTPS-only.
+- **Caddy.** The existing global options (including `admin off`) and the existing site blocks stay exactly as they are; the dado404 block is only appended. Always back up and validate before restarting.
